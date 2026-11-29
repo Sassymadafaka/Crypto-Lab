@@ -9,7 +9,7 @@ state={settings:{watchlist:['BTC','ETH','ADA'],theme:'light',monitor:false,threa
 let count=0,fail=[];
 function fixture(route){if(route==='/api/portfolio')return {cash:10000,initial_cash:10000,equity:10000,return:0,positions:[],trades:[]};if(route==='/api/credentials')return {coingecko:false,fred:false,coinglass:false};if(route==='/api/system/resources')return {disk_free:1024,cpu_count:4,model_busy:false};if(route?.includes('/api/intelligence/')||route==='/api/sentiment')return {data:[],error:'Test fixture: provider unavailable',retrieved_at:1};if(route?.includes('/api/technical/'))return {close:100,sma20:100,rsi14_simple:50,return_24_candles:0,last_close:1,consecutive:true};return []}
 for(let [p,ts] of Object.entries(pages))for(let t of ts){page=p;tab=t;extraData=fixture(extraRoute());extraError='';try{render();let h=$('content').innerHTML;if(!h||h.includes('Planned capability'))throw Error('Unimplemented render branch');count++}catch(e){fail.push(p+' / '+t+': '+e.message)}}
-({count,fail});`,context);console.log(result);assert.equal(result.count,63);assert.equal(result.fail.length,0);
+({count,fail});`,context);console.log(result);assert.equal(result.count,64);assert.equal(result.fail.length,0);
 const chartChecks=vm.runInContext(`
 chartRange=300;chartOffset=0;chartType='line';step=3600;
 let fixtureRows=[{t:3600,step:3600,o:.12345,h:.125,l:.12,c:.12345},{t:7200,step:3600,o:.124,h:.126,l:.123,c:.124},{t:18000,step:3600,o:.125,h:.127,l:.123,c:.125},{t:21600,step:3600,o:0,h:0,l:0,c:0}];
@@ -24,3 +24,11 @@ dashboardData={sentiment:{error:'Provider unavailable'},signals:{value:[]},accur
 render();let all=$('content').innerHTML;dashboardPrefs=['watch','market'];render();let custom=$('content').innerHTML;dashboardEdit=true;render();let edit=$('content').innerHTML;
 ({all,custom,edit});`,context);
 assert(dashboardChecks.all.includes('0.123456'));assert(dashboardChecks.all.includes('Provider unavailable'));assert(dashboardChecks.all.includes('&lt;script&gt;unsafe&lt;/script&gt;'));assert(!dashboardChecks.all.includes('<script>unsafe</script>'));assert(dashboardChecks.all.includes('No active forecasts pass the research gate'));assert(dashboardChecks.all.includes('AI market outlook'));assert(!dashboardChecks.custom.includes('AI market outlook'));assert(dashboardChecks.custom.indexOf('Watchlist')<dashboardChecks.custom.indexOf('Market intelligence'));assert(dashboardChecks.edit.includes('Customize dashboard'));console.log('Dashboard real-data, empty-state, escaping and customization rendering checks passed');
+
+const monitorChecks=vm.runInContext(`
+executionData={active:{kind:'Training',asset:'ADA',algorithm:'ridge',stage:'Fitting model',elapsed_seconds:65,started_at:1,status:'running'},last:null};
+executionConfig={interval:2,showLast:true,showDetails:true};let running=executionHtml();
+executionData={active:null,last:{kind:'Prediction',status:'failed',elapsed_seconds:3}};let failed=executionHtml();
+executionConfig.showLast=false;let idle=executionHtml();let settings=widgetSettingsHtml();
+({running,failed,idle,settings});`,context);
+assert(monitorChecks.running.includes('Running · Training'));assert(monitorChecks.running.includes('ADA'));assert(monitorChecks.running.includes('0h 1m 5s'));assert(monitorChecks.running.includes('Progress percentage unavailable'));assert(monitorChecks.failed.includes('Prediction failed'));assert(monitorChecks.idle.includes('No active model operation'));assert(monitorChecks.settings.includes('executionInterval'));console.log('Execution monitor rendering checks passed');

@@ -16,6 +16,6 @@ All pages and tabs remain in scope, not all production-validated. Consult README
 | Paper Portfolio | Portfolio Overview; Virtual Positions; Transaction History; Performance |
 | Data Centre | Data Providers; Historical Data; Live Collection; Data Quality; Storage |
 | Activity Logs | System Events; Data Collection; Training Jobs; Prediction Jobs; Errors |
-| Settings | General; API Providers; Prediction Configuration; Resource Management; Notifications; Backup & Restore |
+| Settings | General; API Providers; Prediction Configuration; Resource Management; Notifications; Backup & Restore; Dashboard Widgets |
 
 Desktop-first, low resource usage, selectable pretrained/custom/hybrid models, manual training cutoff, saved inference, timestamp-matched validation, point-in-time data, meaningful benchmarks, opt-in automation, risk and opportunity screening, paper-only portfolio. Retain all records when switching models. See AGENTS.md for acceptance principles.
