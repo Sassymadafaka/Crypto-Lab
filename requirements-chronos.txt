@@ -1,2 +1,0 @@
-# Optional: install only on supported systems with enough disk/RAM.
-chronos-forecasting>=2.0,<3

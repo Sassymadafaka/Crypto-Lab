@@ -1,6 +1,0 @@
--r requirements.txt
-xgboost>=2,<4
-lightgbm>=4,<5
-psutil>=5,<9
-
-tzdata>=2024.1

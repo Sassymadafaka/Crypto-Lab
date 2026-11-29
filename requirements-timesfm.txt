@@ -1,2 +1,0 @@
-# TimesFM 3 weights are for non-commercial, non-production research only.
-timesfm[torch]

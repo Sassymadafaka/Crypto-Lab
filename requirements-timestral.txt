@@ -1,2 +1,0 @@
-# Optional; official source. Install a compatible PyTorch runtime first.
-git+https://github.com/mistralai/timestral.git
