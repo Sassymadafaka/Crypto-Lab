@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.10
+- Expand the configured USD asset catalog from five to twenty cryptocurrencies. Existing watchlists remain unchanged; additional assets are opt-in. Provider-specific coverage varies.
+- Fill Market Intelligence with responsive metric tiles and compact USD formatting; retain exact amounts in expanded view.
+- Align probability recalibration and attested historical feature controls, theme the JSON textarea, and keep the dashboard layout editor viewport-bound with a collapsible widget library.
+
 ## v1.9.3
 - Add widgets without selecting a preset using automatic fitting over all permitted integer dimensions. Prefer the largest valid free rectangle without moving existing widgets. Preserve manual size shortcuts, six-widget limit and per-widget dimension rules.
 
