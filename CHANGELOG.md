@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.1
+- Show all widget-specific size presets in the layout editor, including widgets not yet added.
+- Move widgets directly with pointer gestures and resize from any edge or corner, snapping to allowed sizes; preview placement and displaced widgets with live grid phantoms.
+- Remove directional buttons and drag grips; preserve removal icons, inactive content during editing and six-widget limit.
+- Enforce at least one dimension of six grid cells for non-chart widgets.
+
 ## v1.9
 - Refine dashboard canvas to 24 × 14 with widget-specific aspect ratios and additional size presets; retain six-widget maximum.
 - Reflow neighboring widgets when moving or resizing into occupied cells, reject layouts that cannot fit, and migrate previous layouts where space permits.
