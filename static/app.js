@@ -148,11 +148,11 @@ function dashboardBind(){
  for(const e of document.querySelectorAll('[data-dash-expand]'))e.onclick=()=>{dashFocus=e.dataset.dashExpand;dashboardEdit=false;render()};
  if(dashboardEdit){
  for(const e of document.querySelectorAll('[data-dash-add]')){e.onclick=()=>dashUpdate(e.dataset.dashAdd,'add');e.ondragstart=ev=>{dashDrag={id:e.dataset.dashAdd,add:true};ev.dataTransfer.setData('text/plain',e.dataset.dashAdd)}}
- for(const e of document.querySelectorAll('[data-dash-id]')){e.ondragstart=ev=>{if(ev.target!==e)return;dashDrag={id:e.dataset.dashId};ev.dataTransfer.setData('text/plain',e.dataset.dashId)};e.ondragend=()=>{dashDrag=null}}
+ for(const e of document.querySelectorAll('[data-dash-id]')){e.ondragstart=ev=>{if(ev.target!==e)return;const r=e.getBoundingClientRect(),a=dashboardLayout.find(v=>v.id===e.dataset.dashId);dashDrag={id:e.dataset.dashId,dx:Math.floor((ev.clientX-r.left)/r.width*a.w),dy:Math.floor((ev.clientY-r.top)/r.height*a.h)};ev.dataTransfer.setData('text/plain',e.dataset.dashId)};e.ondragend=()=>{dashDrag=null}}
  for(const e of document.querySelectorAll('[data-dash-remove]'))e.onclick=()=>dashUpdate(e.dataset.dashRemove,'remove');
  for(const e of document.querySelectorAll('[data-dash-size]'))e.onchange=()=>{let [w,h]=e.value.split(',').map(Number);dashUpdate(e.dataset.dashSize,'resize',{w,h})};
  for(const e of document.querySelectorAll('[data-dash-position]'))e.onclick=()=>{let a=dashboardLayout.find(v=>v.id===e.dataset.dashPosition);dashUpdate(a.id,'move',{x:a.x+Number(e.dataset.x),y:a.y+Number(e.dataset.y)})};
- const grid=$('dashGrid');if(grid){grid.ondragover=ev=>{if(dashDrag)ev.preventDefault()};grid.ondrop=ev=>{ev.preventDefault();if(!dashDrag)return;let d=dashDrag;dashDrag=null;const r=grid.getBoundingClientRect(),x=Math.max(0,Math.floor((ev.clientX-r.left)/r.width*DASH_COLS)),y=Math.max(0,Math.floor((ev.clientY-r.top)/r.height*DASH_ROWS));if(d.add){if(dashboardLayout.length>=DASH_MAX){dashMessage='Maximum six widgets.';render();return}const p=dashSizes[d.id].map(([w,h])=>({id:d.id,x,y,w,h})).find(a=>dashFits(dashboardLayout,a));if(!p){dashMessage='Widget does not fit here.';render();return}dashboardLayout.push(p);dashSave();render()}else dashUpdate(d.id,'move',{x,y})}}
+ const grid=$('dashGrid');if(grid){grid.ondragover=ev=>{if(dashDrag)ev.preventDefault()};grid.ondrop=ev=>{ev.preventDefault();if(!dashDrag)return;let d=dashDrag;dashDrag=null;const r=grid.getBoundingClientRect(),x=Math.max(0,Math.floor((ev.clientX-r.left)/r.width*DASH_COLS)),y=Math.max(0,Math.floor((ev.clientY-r.top)/r.height*DASH_ROWS));if(d.add){if(dashboardLayout.length>=DASH_MAX){dashMessage='Maximum six widgets.';render();return}const p=dashSizes[d.id].map(([w,h])=>({id:d.id,x,y,w,h})).find(a=>dashFits(dashboardLayout,a));if(!p){dashMessage='Widget does not fit here.';render();return}dashboardLayout.push(p);dashSave();render()}else dashUpdate(d.id,'move',{x:x-(d.dx||0),y:y-(d.dy||0)})}}
  }
  for(const e of document.querySelectorAll('[data-dash-page]'))e.onclick=()=>{page=e.dataset.dashPage;tab=e.dataset.dashTab;render();if(page==='Markets')loadMarket()};
  for(const e of document.querySelectorAll('[data-dash-asset]'))e.onclick=()=>{asset=e.dataset.dashAsset;step=3600;chartOffset=0;page='Markets';tab='Price Chart';loadMarket()};
@@ -180,7 +180,7 @@ function widgetSettingsHtml(){
 }
 function widgetSettingsBind(){
  if(page!=='Settings'||tab!=='Dashboard Widgets')return;
- if($('openLayoutEditor'))$('openLayoutEditor').onclick=()=>{page='Dashboard';tab='Market Overview';dashboardEdit=true;render();loadMarket()};
+ if($('openLayoutEditor'))$('openLayoutEditor').onclick=()=>{page='Dashboard';tab='Market Overview';dashFocus=null;dashboardEdit=true;render();loadMarket()};
  if($('widgetDefaults'))$('widgetDefaults').onclick=()=>{dashboardLayout=dashDefaults();dashSave();render()};
  if($('executionSave'))$('executionSave').onclick=()=>{executionConfig={interval:Number($('executionInterval').value),showLast:$('executionLast').checked,showDetails:$('executionDetails').checked};try{localStorage.setItem('cryptoLabExecutionConfig',JSON.stringify(executionConfig));$('executionSaved').textContent=' Saved'}catch(e){$('executionSaved').textContent=' Saved for this session only (storage unavailable)'}};
 }
