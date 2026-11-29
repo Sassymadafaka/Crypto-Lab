@@ -1,6 +1,8 @@
 # Crypto Lab v1.7 — dashboard and research platform
 
 ## Dashboard
+The compact dashboard uses a 12 × 7 logical grid, with five default widgets and a maximum of six visible widgets. Select Customize or Settings → Dashboard Widgets → Edit dashboard layout to add, remove, move and resize widgets. Each widget has three fixed size presets. Invalid positions and overlaps are rejected. Expand a widget for detailed content. Layouts are stored per browser; older unbounded layouts are replaced by the compact defaults. The overview canvas is viewport-bound; the editor and expanded detail can scroll independently.
+
 The Execution monitor displays the current model operation, elapsed time, stage and optional asset/model details. Configure all widget visibility/order and monitor refresh interval under Settings → Dashboard Widgets. Preferences are per browser; current and last operation telemetry is process-local and resets on server restart. Progress is indeterminate unless a real measurement exists.
 
 The default Dashboard / Market Overview displays actual provider and local database records. Use Customize to hide or reorder widgets; preferences persist per browser. Refresh dashboard requests current provider snapshots and cached watchlist comparisons. Missing exact 24-hour marks remain unavailable. The AI Outlook tab remains available. Forecasts and paper portfolio are experimental; no real-money trading.

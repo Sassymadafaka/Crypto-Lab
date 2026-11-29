@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8
+- Replace scrolling dashboard with a viewport-bounded 12 × 7 canvas and six-widget maximum.
+- Add drag-and-drop placement, fixed size presets, collision detection, keyboard-friendly movement controls, and expanded detail view.
+- Persist compact layouts locally; replace legacy unbounded layouts with five default widgets.
+
 ## v1.7.1
 - Present user-friendly widget errors; expose technical details through an information tooltip. Mask error cells and recent error activity as well.
 
