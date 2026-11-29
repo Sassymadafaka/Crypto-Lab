@@ -45,7 +45,7 @@ assert(Object.values(layoutChecks).every(Boolean),JSON.stringify(layoutChecks));
 
 assert(!/\btitle=/.test(errorChecks.provider));assert(errorChecks.provider.includes('<svg'));assert(errorChecks.provider.includes('aria-expanded="false"'));console.log('Single custom tooltip and accessible icon markup checks passed');
 
-const editorChecks=vm.runInContext(`dashboardLayout=dashDefaults();dashSave();let before=dashEditor();dashUpdate('execution','remove');let removed=!dashboardPrefs.includes('execution')&&dashEditor().includes('data-dash-add="execution"');dashboardLayout=[{id:'execution',x:0,y:0,w:8,h:4}];dashSave();dashUpdate('execution','resize',{w:10,h:6});let resized=dashboardLayout[0].w===10&&dashboardLayout[0].h===6;({before,removed,resized});`,context);assert(editorChecks.before.includes('data-dash-remove="execution"'));assert(editorChecks.before.includes('data-dash-size="execution"'));assert(editorChecks.removed&&editorChecks.resized);console.log('Widget manager remove and resize checks passed');
+const editorChecks=vm.runInContext(`dashboardLayout=dashDefaults();dashSave();let before=dashEditor();dashUpdate('execution','remove');let removed=!dashboardPrefs.includes('execution')&&dashEditor().includes('data-dash-preset="execution"');dashboardLayout=[{id:'execution',x:0,y:0,w:8,h:4}];dashSave();dashUpdate('execution','resize',{w:10,h:6});let resized=dashboardLayout[0].w===10&&dashboardLayout[0].h===6;({before,removed,resized});`,context);assert(editorChecks.before.includes('data-dash-remove="execution"'));assert(editorChecks.before.includes('data-dash-preset="execution"'));assert(editorChecks.removed&&editorChecks.resized);console.log('Widget manager remove and resize checks passed');
 
 const refineChecks=vm.runInContext(`
 dashboardLayout=[{id:'execution',x:0,y:0,w:8,h:6},{id:'portfolio',x:8,y:0,w:8,h:6}];dashSave();dashboardEdit=true;dashFocus=null;
@@ -54,3 +54,10 @@ let markup=dashCard('execution','Execution monitor','<button>Test</button>',dash
 let isolated=markup.includes('inert aria-hidden="true"')&&!markup.includes('data-dash-page')&&!markup.includes('data-dash-expand');
 let icons=dashEditor().includes(dashTrash)&&dashControls('execution').includes(dashTrash);let shape=dashSizes.chart.every(([w,h])=>w>h)&&dashSizes.watch.some(([w,h])=>w===h);
 ({moved,isolated,icons,shape});`,context);assert(Object.values(refineChecks).every(Boolean),JSON.stringify(refineChecks));console.log('Widget reflow, editing isolation, trash icon and shape checks passed');
+
+const directChecks=vm.runInContext(`
+dashboardLayout=[{id:'execution',x:6,y:4,w:8,h:4}];dashSave();dashboardEdit=true;
+const a=dashboardLayout[0],east=dashSnapResize(a,'e',2,0),northwest=dashSnapResize(a,'nw',-2,-2);
+const markup=dashCard('execution','Execution monitor','<button>Normal control</button>','');
+const allPresets=dashboardWidgets.every(([id])=>dashSizes[id].every(([w,h])=>dashEditor().includes('data-dash-preset="'+id+'" data-w="'+w+'" data-h="'+h+'"')));
+({allPresets,east:east.w===10&&east.h===4,northwest:northwest.w===10&&northwest.h===6&&northwest.x===4&&northwest.y===2,handles:(markup.match(/data-dash-edge=/g)||[]).length===8,noOldControls:!markup.includes('data-dash-grab')&&!markup.includes('data-dash-position'),minimum:Object.entries(dashSizes).every(([id,sizes])=>id==='chart'||sizes.every(([w,h])=>Math.max(w,h)>=6))});`,context);assert(Object.values(directChecks).every(Boolean),JSON.stringify(directChecks));console.log('Direct manipulation size preset, resize anchor and minimum axis checks passed');
