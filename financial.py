@@ -5,7 +5,7 @@ from bisect import bisect_right
 import math,json
 from datetime import datetime,timezone
 
-EXTERNAL_FEEDS={'sentiment':(1,3*86400),'macro':(5,14*86400),'derivatives':(3,2*3600),'onchain':(2,5*86400),'institutional':(1,7*86400),'news':(1,6*3600),'global':(2,2*3600)}
+EXTERNAL_FEEDS={'sentiment':(1,3*86400),'macro':(5,14*86400),'derivatives':(3,2*3600),'onchain':(2,5*86400),'institutional':(1,7*86400),'news':(1,6*3600),'global':(2,2*3600),'derivatives_pit':(3,2*3600),'onchain_pit':(2,5*86400)}
 
 def context_intervals(step):
  return [n for n in (300,900,3600,14400,86400) if n>step][:2]
@@ -28,12 +28,12 @@ def external_vector(feed,data,asset,origin):
   elif feed=='macro':
    lookup={r.get('series'):r.get('value') for r in data if r.get('date') and (observed_time(r['date']) or float('inf'))<=origin}
    v=[finite_float(lookup.get(k)) for k in ('DFF','CPIAUCSL','UNRATE','DGS10','VIXCLS')]
-  elif feed=='derivatives':
+  elif feed in ('derivatives','derivatives_pit'):
    symbol='PF_XBTUSD' if asset=='BTC' else 'PF_'+asset+'USD';r=next(r for r in data if r.get('symbol')==symbol)
    mark,index,oi,funding=(finite_float(r.get(k)) for k in ('markPrice','indexPrice','openInterest','fundingRate'))
    if mark is None or index is None or index<=0 or oi is None or oi<0:return None
    v=[mark/index-1,math.log1p(oi),funding]
-  elif feed=='onchain':
+  elif feed in ('onchain','onchain_pit'):
    rows=[r for r in data if str(r.get('asset')).upper()==asset and r.get('time') and (observed_time(r['time']) or float('inf'))<=origin]
    if not rows:return None
    r=max(rows,key=lambda r:r['time']);a,b=[finite_float(r.get(k)) for k in ('AdrActCnt','TxCnt')];v=[math.log1p(a),math.log1p(b)] if a is not None and b is not None and min(a,b)>=0 else None
@@ -63,6 +63,8 @@ class FeatureBuilder:
   with core.db() as c:
    for feed in self.feeds:
     rs=[(r['retrieved'],json.loads(r['payload'])) for r in c.execute('SELECT retrieved,payload FROM snapshots WHERE feed=? ORDER BY retrieved,id',(feed,))]
+    if feed in ('derivatives_pit','onchain_pit'):
+     rs=[(r['available'],json.loads(r['payload'])) for r in c.execute('SELECT available,payload FROM point_in_time WHERE feed=? AND asset=? ORDER BY available,observed',(feed,asset))]
     if feed=='macro':
      historical=[(r['available'],json.loads(r['payload'])) for r in c.execute('SELECT available,payload FROM macro_vintages ORDER BY available')]
      rs=sorted(historical+rs,key=lambda r:r[0])

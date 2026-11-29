@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5
+- Add chronological temperature scaling with prospective evidence, holdout gate and separate calibrated opportunity evidence.
+- Add immutable, user-attested point-in-time derivatives/on-chain records and separate selectable training feeds.
+- Add optional Telegram test, opt-in delivery queue and retry status; disable after backup restore.
+- Add configurable spread, participation impact and capital scenarios to backtesting.
+- Add five backend tests (49 total); preserve 63-tab and browser checks. Live provider/runtime/market verification remains outstanding.
+
 ## v1.4
 - Fixed timestamp-aware price charts, precision, range/pan controls, OHLC readouts and script cache versioning.
 - Added persistent bulk collection, gap repair, one-shot conditional retraining and separate model runtime/historical checks.

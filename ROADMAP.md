@@ -1,3 +1,5 @@
 # Roadmap
 
-v1.4 includes chart repair, bulk history, gap recovery, conditional retraining, historical provider research, local headline classification, runtime evaluation, calibration diagnostics and richer backtesting. Next: verify actual foundation inference and fine-tuning, live provider compatibility and Windows installs; collect real data and perform benchmark/forecast studies; improve provenance-controlled external vintage coverage, probability recalibration, market microstructure and remote alert delivery. Never claim predictive reliability without genuine prospective evidence. See HANDOVER.md.
+v1.5 implements risk recalibration, attested historical derivatives/on-chain feature ingestion, configurable execution-cost scenarios and optional Telegram alerts. Prior v1.4 chart, data jobs, runtime checks and conditional retraining are preserved.
+
+Next: verify actual foundation inference and fine-tuning, live provider compatibility, Telegram and native Windows installations; conduct real-market benchmark and prospective forecast studies. Improve automated verified external vintage acquisition, reproducible dataset versioning, tick-level execution modelling, probability recalibration validation and additional delivery channels. Never claim predictive reliability without prospective evidence. See HANDOVER.md.
