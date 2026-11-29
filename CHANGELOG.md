@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9
+- Refine dashboard canvas to 24 × 14 with widget-specific aspect ratios and additional size presets; retain six-widget maximum.
+- Reflow neighboring widgets when moving or resizing into occupied cells, reject layouts that cannot fit, and migrate previous layouts where space permits.
+- Use trash icons, isolate widget interactions during editing, add touch drag handling and adapt compact content to available card space.
+
 ## v1.8.1
 - Remove native error tooltip duplication and polish the custom technical details tooltip and icon, with viewport positioning and click-to-pin interaction.
 
