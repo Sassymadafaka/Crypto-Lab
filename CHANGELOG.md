@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.8.1
+- Remove native error tooltip duplication and polish the custom technical details tooltip and icon, with viewport positioning and click-to-pin interaction.
+
 ## v1.8
 - Replace scrolling dashboard with a viewport-bounded 12 × 7 canvas and six-widget maximum.
 - Add drag-and-drop placement, fixed size presets, collision detection, keyboard-friendly movement controls, and expanded detail view.

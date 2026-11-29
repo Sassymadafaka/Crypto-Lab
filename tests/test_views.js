@@ -42,3 +42,5 @@ let invalid=!dashValid([...dashboardLayout,dashboardLayout[0]]);dashUpdate('char
 dashUpdate('chart','remove');dashUpdate('watch','add');let after=dashValid(dashboardLayout)&&dashboardPrefs.includes('watch');dashFocus='watch';render();let expanded=$('content').innerHTML.includes('Close expanded widget');
 ({defaults,options,collision,boundary,invalid,rejected,after,expanded});`,context);
 assert(Object.values(layoutChecks).every(Boolean),JSON.stringify(layoutChecks));console.log('Bounded layout, size options, collision and expanded view checks passed');
+
+assert(!/\btitle=/.test(errorChecks.provider));assert(errorChecks.provider.includes('<svg'));assert(errorChecks.provider.includes('aria-expanded="false"'));console.log('Single custom tooltip and accessible icon markup checks passed');
