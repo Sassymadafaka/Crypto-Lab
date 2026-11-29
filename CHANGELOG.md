@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.9.3
+- Add widgets without selecting a preset using automatic fitting over all permitted integer dimensions. Prefer the largest valid free rectangle without moving existing widgets. Preserve manual size shortcuts, six-widget limit and per-widget dimension rules.
+
 ## v1.9.2
 - Allow free integer-grid resizing instead of restricting edge/corner gestures to preset sizes. Retain presets as shortcuts, enforce per-widget maximum dimensions, minimum four cells on either axis and at least six on one axis for non-chart widgets; chart minimum 12 × 8. Show current dimensions and maximum in the editor.
 

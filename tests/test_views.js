@@ -65,3 +65,16 @@ const allPresets=dashboardWidgets.every(([id])=>dashSizes[id].every(([w,h])=>das
 const freeResizeChecks=vm.runInContext(`
 const item={id:'execution',x:6,y:4,w:8,h:4},e=dashSnapResize(item,'e',1,0),s=dashSnapResize(item,'s',0,1),w=dashSnapResize(item,'w',1,0),n=dashSnapResize(item,'n',0,-1),nw=dashSnapResize(item,'nw',-1,-1),big=dashSnapResize(item,'se',100,100),small=dashSnapResize(item,'se',-100,-100);
 ({intermediate:e.w===9&&e.h===4&&s.w===8&&s.h===5,anchor:w.x===7&&w.w===7&&n.y===3&&n.h===5&&nw.x===5&&nw.y===3&&nw.w===9&&nw.h===5,max:big.w===10&&big.h===6,min:Math.max(small.w,small.h)===6,valid:dashFits([],e)&&dashValid([nw]),invalid:!dashSizeAllowed('execution',5,5)&&!dashSizeAllowed('execution',11,6)&&!dashSizeAllowed('chart',11,8),allPresets:Object.entries(dashSizes).every(([id,sizes])=>sizes.every(([w,h])=>dashSizeAllowed(id,w,h)))});`,context);assert(Object.values(freeResizeChecks).every(Boolean),JSON.stringify(freeResizeChecks));console.log('Free resize, anchored edges and per-widget limits passed');
+
+const autoFitChecks=vm.runInContext(`
+const layout=[{id:'chart',x:0,y:0,w:24,h:10},{id:'portfolio',x:0,y:10,w:10,h:4},{id:'alerts',x:10,y:10,w:7,h:4}];
+const p=dashAutoPlace(layout,'market');
+const exact=p&&p.x===17&&p.y===10&&p.w===7&&p.h===4;
+const noPreset=dashSizes.market.every(([w,h])=>!dashPlace(layout,'market',w,h));
+dashboardLayout=layout.map(a=>({...a}));dashSave();dashboardEdit=true;dashFocus=null;
+const addButton=dashEditor().includes('data-dash-auto-add="market"');dashUpdate('market','add');
+const inserted=dashValid(dashboardLayout)&&dashboardLayout.some(a=>a.id==='market'&&a.w===7&&a.h===4);
+const unchanged=layout.every(a=>JSON.stringify(dashboardLayout.find(v=>v.id===a.id))===JSON.stringify(a));
+const duplicate=dashAutoPlace(dashboardLayout,'market')===null;
+const blocked=dashAutoPlace(dashboardLayout,'execution')===null;
+({exact,noPreset,addButton,inserted,unchanged,duplicate,blocked});`,context);assert(Object.values(autoFitChecks).every(Boolean),JSON.stringify(autoFitChecks));console.log('Automatic custom widget fitting passed');
