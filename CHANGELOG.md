@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.7.1
+- Present user-friendly widget errors; expose technical details through an information tooltip. Mask error cells and recent error activity as well.
+
 ## v1.7
 - Add actual model execution telemetry and a polling dashboard monitor.
 - Add Settings → Dashboard Widgets for visibility, ordering, refresh interval and monitor details.
