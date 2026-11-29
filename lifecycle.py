@@ -30,7 +30,7 @@ class Promotion(BaseModel):
 def promote(core,b,automatic=False):
  if not b.confirm:raise HTTPException(400,'Explicit promotion confirmation required')
  if b.champion==b.challenger:raise HTTPException(400,'Select different models')
- if not core.LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not core.LOCK.acquire(False,kind='Model promotion',model=b.challenger):raise HTTPException(409,'Another model job is running')
  try:
   with core.db() as c:
    c.execute('BEGIN IMMEDIATE')

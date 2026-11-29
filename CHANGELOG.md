@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.7
+- Add actual model execution telemetry and a polling dashboard monitor.
+- Add Settings → Dashboard Widgets for visibility, ordering, refresh interval and monitor details.
+- Preserve existing tabs and add one new settings tab (64 total).
+
 ## v1.6
 - Add customizable real-data dashboard with market statistics, chart, watchlist, heatmap, forecasts, opportunity screening, evaluation, portfolio, news, calendar, alerts, health and activity.
 - Refresh local dashboard state periodically; add responsive cards and shared sidebar/tab/table styling.

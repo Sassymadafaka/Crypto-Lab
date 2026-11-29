@@ -23,7 +23,35 @@ ROOT=Path(__file__).resolve().parent
 DATA=Path(os.getenv('CRYPTOLAB_DATA',str(ROOT/'data')))
 ASSETS={'BTC','ETH','ADA','SOL','XRP'}
 INTERVALS={60,300,900,3600,14400,21600,86400}
-LOCK=threading.Lock()
+class ModelJobLock:
+ """Single-worker lock with atomic, process-local execution telemetry."""
+ def __init__(self):
+  self._guard=threading.Lock();self._active=None;self._last=None
+ def acquire(self,blocking=True,*,kind='Other operation',asset=None,model=None,algorithm=None):
+  # Existing callers always acquire non-blocking; preserve blocking semantics.
+  while True:
+   with self._guard:
+    if self._active is None:
+     self._active={'kind':kind,'asset':asset,'model':model,'algorithm':algorithm,'stage':'Preparing','started_at':time.time(),'status':'running'}
+     return True
+   if not blocking:return False
+   time.sleep(.02)
+ def locked(self):
+  with self._guard:return self._active is not None
+ def phase(self,stage):
+  with self._guard:
+   if self._active is not None:self._active['stage']=stage
+ def release(self):
+  with self._guard:
+   if self._active is None:raise RuntimeError('release unlocked model job')
+   end=time.time();failed=sys.exc_info()[0] is not None
+   self._last=dict(self._active,status='failed' if failed else 'completed',finished_at=end,elapsed_seconds=max(0,end-self._active['started_at']))
+   self._active=None
+ def snapshot(self):
+  with self._guard:
+   now=time.time();active=dict(self._active,elapsed_seconds=max(0,now-self._active['started_at'])) if self._active else None
+   return {'active':active,'last':dict(self._last) if self._last else None,'server_time':now}
+LOCK=ModelJobLock()
 SESSION_KEYS={}
 REPAIR_ATTEMPTS={}
 FEED_ATTEMPTS={}
@@ -167,7 +195,7 @@ def cycle(stop=None):
 @asynccontextmanager
 async def lifespan(app):
  init();maintenance.recover_interrupted(sys.modules[__name__]);stop=threading.Event();threading.Thread(target=monitor,args=(stop,),daemon=True).start();yield;stop.set()
-app=FastAPI(title='Crypto Lab v1.5',lifespan=lifespan)
+app=FastAPI(title='Crypto Lab v1.7',lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]','testserver'])
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 @app.get('/')
@@ -228,7 +256,7 @@ def train(b:Train):
  if b.kind not in ('ridge','hist','xgboost','forest','lightgbm','financial'):raise HTTPException(400,'Unknown model')
  if b.start<0 or b.cutoff<=b.start or b.cutoff>time.time()+60:raise HTTPException(400,'Training cutoff must be in the past and after the start date')
  operations.resource_guard(sys.modules[__name__],training=True)
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Training',asset=b.asset,algorithm=b.kind):raise HTTPException(409,'Another model job is running')
  try:
   import uuid,joblib,numpy as np
   from threadpoolctl import threadpool_limits
@@ -236,6 +264,7 @@ def train(b:Train):
   from sklearn.ensemble import HistGradientBoostingRegressor,RandomForestRegressor
   from sklearn.pipeline import make_pipeline
   from sklearn.preprocessing import StandardScaler
+  LOCK.phase('Preparing training data')
   rows=[r for r in candle_rows(b.asset,b.step) if r['t']>=b.start and r['t']+b.step<=min(b.cutoff,time.time())]
   try:builder=financial.FeatureBuilder(sys.modules[__name__],b.asset,b.step,b.profile,b.feeds,b.cross)
   except ValueError as e:raise HTTPException(400,str(e))
@@ -243,6 +272,7 @@ def train(b:Train):
   if len(y)<120:raise HTTPException(400,'Need at least 120 valid labelled examples with all selected features available; collect more data')
   mask=idx<idx[split]-b.horizon
   if mask.sum()<60:raise HTTPException(400,'Insufficient purged training observations')
+  LOCK.phase('Fitting model and validating')
   if b.kind=='financial':
    labels=np.asarray([financial.barrier_outcome(rows[i+1:i+b.horizon+1],rows[i]['c'],b.profit_barrier,b.loss_barrier) for i in idx]);train_idx=np.flatnonzero(mask);test_idx=np.arange(split,len(y))
    try:m,financial_metrics=financial.fit_bundle(X,y,labels,train_idx,test_idx,config()['threads'],b.profit_barrier,b.loss_barrier)
@@ -261,6 +291,7 @@ def train(b:Train):
    with threadpool_limits(limits=config()['threads']):m.fit(X[mask],y[mask]);p=m.predict(X[split:])
    mae=float(np.mean(abs(p-y[split:])));baseline=float(np.mean(abs(y[split:])));metrics={'mae_return':mae,'baseline_mae_return':baseline}
   metrics.update(test_count=len(y)-split,train_count=int(mask.sum()),beats_baseline=mae<baseline,training_start=rows[0]['t'],training_end=rows[-1]['t']+b.step,feature_spec=builder.spec,feature_count=X.shape[1])
+  LOCK.phase('Saving model')
   mid=uuid.uuid4().hex; (DATA/'models').mkdir(exist_ok=True);joblib.dump(m,DATA/'models'/f'{mid}.joblib')
   with db() as c:c.execute('INSERT INTO models VALUES(?,?,?,?,?,?,?)',(mid,b.asset,b.step,b.horizon,b.kind,b.cutoff,json.dumps(metrics)))
   log('Training Jobs',f'{b.kind} {b.asset} saved: {mid}');return {'id':mid,'metrics':metrics}
@@ -307,8 +338,9 @@ def predict(b:Predict):
  with db() as c:m=c.execute('SELECT * FROM models WHERE id=?',(b.model,)).fetchone()
  if not m:raise HTTPException(404,'Model not found')
  operations.resource_guard(sys.modules[__name__])
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Prediction',asset=m['asset'],model=b.model,algorithm=m['kind']):raise HTTPException(409,'Another model job is running')
  try:
+  LOCK.phase('Preparing forecast inputs')
   rows=candle_rows(m['asset'],m['step'])[-25:];step=m['step'];now=int(time.time())
   if m['kind'] in FOUNDATION or m['kind']=='hybrid':
    allrows=candle_rows(m['asset'],step)[-256:];rows=allrows[-25:]
@@ -320,9 +352,11 @@ def predict(b:Predict):
   if origin<m['cutoff'] or origin!=now//step*step or target<=now:raise HTTPException(400,'Refresh data: forecast must be after training cutoff and target in future')
   with db() as c: existing=c.execute('SELECT predicted FROM forecasts WHERE model=? AND asset=? AND step=? AND target=?',(m['id'],m['asset'],step,target)).fetchone()
   if existing:return {'target':target,'predicted':existing[0],'existing':True}
+  LOCK.phase('Running inference')
   price,bounds,risk=model_price(m,rows)
   now=int(time.time())
   if now>=target:raise HTTPException(409,'Inference finished after target; forecast not recorded')
+  LOCK.phase('Validating and recording forecast')
   if risk:risk=release15.apply(sys.modules[__name__],m['id'],risk,now)
   if not math.isfinite(price) or price<=0:raise HTTPException(422,'Invalid forecast')
   with db() as c:
@@ -416,7 +450,7 @@ def backtest(b:Backtest):
  with db() as c:m=c.execute('SELECT * FROM models WHERE id=?',(b.model,)).fetchone()
  if not m:raise HTTPException(404,'Unknown model')
  if m['kind'] in FOUNDATION or m['kind']=='hybrid':raise HTTPException(400,'Use prospective live comparisons for foundation/hybrid models')
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Backtesting',asset=m['asset'],model=b.model,algorithm=m['kind']):raise HTTPException(409,'Another model job is running')
  try:
   import joblib,numpy as np
   from threadpoolctl import threadpool_limits
@@ -540,7 +574,7 @@ def model_library():
 def download_model(b:DownloadModel):
  if b.kind not in REPOS or not b.confirm:raise HTTPException(400,'Select known model and explicitly confirm download')
  if len(b.revision)>100 or not b.revision:raise HTTPException(400,'Invalid revision')
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Checkpoint download',algorithm=b.kind):raise HTTPException(409,'Another model job is running')
  try:
   from extensions import worker
   import shutil
@@ -561,7 +595,7 @@ def download_model(b:DownloadModel):
 @app.delete('/api/model-library/{kind}')
 def remove_checkpoint(kind:str):
  if kind not in REPOS:raise HTTPException(400,'Unknown checkpoint')
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Checkpoint removal',algorithm=kind):raise HTTPException(409,'Another model job is running')
  try:
   meta=checkpoint_info(kind)
   if not meta:raise HTTPException(404,'No app-managed checkpoint')
@@ -586,7 +620,7 @@ def finetune(b:FineTune):
  operations.resource_guard(sys.modules[__name__],training=True)
  with db() as c:m=c.execute('SELECT * FROM models WHERE id=?',(b.model,)).fetchone()
  if not m or m['kind']!='chronos2':raise HTTPException(400,'Select a registered Chronos-2 model')
- if not LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+ if not LOCK.acquire(False,kind='Fine-tuning',asset=m['asset'],model=b.model,algorithm=m['kind']):raise HTTPException(409,'Another model job is running')
  try:
   from extensions import worker
   import tempfile,uuid
@@ -596,13 +630,18 @@ def finetune(b:FineTune):
   if len(rows)<max(200,m['horizon']+128):raise HTTPException(400,'At least 200 consecutive training candles required')
   checkpoint=json.loads(m['metrics']).get('checkpoint',REPOS['chronos2']);mid=uuid.uuid4().hex;output=(DATA/'finetuned'/mid).resolve()
   with tempfile.TemporaryDirectory() as work:
+   LOCK.phase('Fine-tuning checkpoint')
    worker('finetune',{'kind':'chronos2','checkpoint':checkpoint,'horizon':m['horizon'],'threads':config()['threads'],'values':[r['c'] for r in rows],'steps':b.steps,'device':b.device,'workdir':work,'output':str(output)},timeout=7200)
+  LOCK.phase('Saving fine-tuned model')
   metrics={'checkpoint':str(output),'source_model':b.model,'status':'fine-tuned; not validated','steps':b.steps,'train_count':len(rows)}
   with db() as c:c.execute('INSERT INTO models VALUES(?,?,?,?,?,?,?)',(mid,m['asset'],m['step'],m['horizon'],'chronos2_ft',cutoff,json.dumps(metrics)))
   log('Training Jobs',f'Chronos-2 fine-tuned {mid}');return {'id':mid}
  except HTTPException:raise
  except Exception as e:raise HTTPException(503,'Fine-tuning failed: '+str(e))
  finally:LOCK.release()
+
+@app.get('/api/system/model-job')
+def model_job():return LOCK.snapshot()
 
 @app.get('/api/system/resources')
 def resources():
