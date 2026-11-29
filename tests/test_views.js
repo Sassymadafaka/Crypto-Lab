@@ -18,7 +18,7 @@ assert(chartChecks.line.includes('2 missing intervals'));assert(chartChecks.line
 
 const dashboardChecks=vm.runInContext(`
 page='Dashboard';tab='Market Overview';dashboardLoading=false;dashboardLoaded=Date.now();dashboardEdit=false;
-dashboardLayout=[{id:'watch',x:0,y:0,w:3,h:3},{id:'market',x:3,y:0,w:4,h:3},{id:'news',x:7,y:0,w:3,h:3},{id:'signals',x:0,y:3,w:3,h:3},{id:'outlook',x:3,y:3,w:5,h:3}];dashSave();state.settings.watchlist=['BTC','ADA'];state.quotes=[{asset:'ADA',price:.123456,marked_at:1700000000}];
+dashboardLayout=[{id:'watch',x:0,y:0,w:6,h:8},{id:'market',x:6,y:0,w:8,h:6},{id:'news',x:14,y:0,w:10,h:8},{id:'signals',x:6,y:8,w:8,h:6},{id:'outlook',x:14,y:8,w:10,h:6}];dashSave();state.settings.watchlist=['BTC','ADA'];state.quotes=[{asset:'ADA',price:.123456,marked_at:1700000000}];
 state.forecasts=[{asset:'ADA',model:'test-model',origin:1700000000,target:Date.now()/1000+7200,issued:1700000000,reference:.1,predicted:.12,actual:null}];
 dashboardData={sentiment:{error:'Provider unavailable'},signals:{value:[]},accuracy:{value:[]},portfolio:{value:{equity:10000,cash:10000,return:0,positions:[]}},news:{value:{data:[{title:'<script>unsafe</script>',domain:'test',seendate:'fixture'}]}},events:{value:[]},resources:{value:{model_busy:false,cpu_count:4}},jobs:{value:[]}};
 render();let all=$('content').innerHTML;dashboardLayout=dashboardLayout.slice(0,2);dashSave();render();let custom=$('content').innerHTML;dashboardEdit=true;render();let edit=$('content').innerHTML;
@@ -37,12 +37,20 @@ const errorChecks=vm.runInContext(`({provider:errorHint('HTTPStatusError: provid
 
 const layoutChecks=vm.runInContext(`
 dashboardLayout=dashDefaults();dashSave();dashboardEdit=false;dashFocus=null;
-let defaults=dashValid(dashboardLayout),options=Object.values(dashSizes).every(a=>a.length>=2),collision=!dashFits(dashboardLayout,{id:'news',x:0,y:0,w:3,h:3}),boundary=!dashFits([],{id:'news',x:11,y:6,w:3,h:3});
-let invalid=!dashValid([...dashboardLayout,dashboardLayout[0]]);dashUpdate('chart','move',{x:11,y:6});let rejected=dashboardLayout.find(a=>a.id==='chart').x===0;
+let defaults=dashValid(dashboardLayout),options=Object.values(dashSizes).every(a=>a.length>=2),collision=!dashFits(dashboardLayout,{id:'news',x:0,y:0,w:8,h:8}),boundary=!dashFits([],{id:'news',x:23,y:13,w:8,h:8});
+let invalid=!dashValid([...dashboardLayout,dashboardLayout[0]]);let beforeMove=JSON.stringify(dashboardLayout);dashUpdate('chart','move',{x:8,y:6});let rejected=dashValid(dashboardLayout);
 dashUpdate('chart','remove');dashUpdate('watch','add');let after=dashValid(dashboardLayout)&&dashboardPrefs.includes('watch');dashFocus='watch';render();let expanded=$('content').innerHTML.includes('Close expanded widget');
 ({defaults,options,collision,boundary,invalid,rejected,after,expanded});`,context);
 assert(Object.values(layoutChecks).every(Boolean),JSON.stringify(layoutChecks));console.log('Bounded layout, size options, collision and expanded view checks passed');
 
 assert(!/\btitle=/.test(errorChecks.provider));assert(errorChecks.provider.includes('<svg'));assert(errorChecks.provider.includes('aria-expanded="false"'));console.log('Single custom tooltip and accessible icon markup checks passed');
 
-const editorChecks=vm.runInContext(`dashboardLayout=dashDefaults();dashSave();let before=dashEditor();dashUpdate('execution','remove');let removed=!dashboardPrefs.includes('execution')&&dashEditor().includes('data-dash-add="execution"');dashboardLayout=[{id:'execution',x:0,y:0,w:3,h:2}];dashSave();dashUpdate('execution','resize',{w:5,h:3});let resized=dashboardLayout[0].w===5&&dashboardLayout[0].h===3;({before,removed,resized});`,context);assert(editorChecks.before.includes('data-dash-remove="execution"'));assert(editorChecks.before.includes('data-dash-size="execution"'));assert(editorChecks.removed&&editorChecks.resized);console.log('Widget manager remove and resize checks passed');
+const editorChecks=vm.runInContext(`dashboardLayout=dashDefaults();dashSave();let before=dashEditor();dashUpdate('execution','remove');let removed=!dashboardPrefs.includes('execution')&&dashEditor().includes('data-dash-add="execution"');dashboardLayout=[{id:'execution',x:0,y:0,w:8,h:4}];dashSave();dashUpdate('execution','resize',{w:10,h:6});let resized=dashboardLayout[0].w===10&&dashboardLayout[0].h===6;({before,removed,resized});`,context);assert(editorChecks.before.includes('data-dash-remove="execution"'));assert(editorChecks.before.includes('data-dash-size="execution"'));assert(editorChecks.removed&&editorChecks.resized);console.log('Widget manager remove and resize checks passed');
+
+const refineChecks=vm.runInContext(`
+dashboardLayout=[{id:'execution',x:0,y:0,w:8,h:6},{id:'portfolio',x:8,y:0,w:8,h:6}];dashSave();dashboardEdit=true;dashFocus=null;
+dashUpdate('execution','move',{x:8,y:0});let moved=dashboardLayout[0].x===8&&dashboardLayout[1].x!==8&&dashValid(dashboardLayout);
+let markup=dashCard('execution','Execution monitor','<button>Test</button>',dashLink('Activity Logs','System Events','Activity'));
+let isolated=markup.includes('inert aria-hidden="true"')&&!markup.includes('data-dash-page')&&!markup.includes('data-dash-expand');
+let icons=dashEditor().includes(dashTrash)&&dashControls('execution').includes(dashTrash);let shape=dashSizes.chart.every(([w,h])=>w>h)&&dashSizes.watch.some(([w,h])=>w===h);
+({moved,isolated,icons,shape});`,context);assert(Object.values(refineChecks).every(Boolean),JSON.stringify(refineChecks));console.log('Widget reflow, editing isolation, trash icon and shape checks passed');
