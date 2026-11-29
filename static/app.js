@@ -112,7 +112,11 @@ const dashboardWidgets=[['execution','Execution monitor'],['market','Market stat
 const dashSizes={execution:[[8,4],[10,4],[8,6],[10,6]],market:[[8,6],[10,6],[12,6],[8,8]],chart:[[12,8],[16,8],[16,10],[20,8],[24,10]],watch:[[6,8],[8,8],[8,10],[10,10]],heat:[[6,6],[8,8],[12,4],[12,6]],outlook:[[8,6],[10,6],[12,6],[16,6],[12,8]],signals:[[8,6],[12,6],[16,6],[12,8]],accuracy:[[12,6],[16,6],[16,8],[24,6]],portfolio:[[6,4],[8,4],[8,6],[10,4]],news:[[8,8],[10,8],[12,6],[12,8]],events:[[6,8],[8,8],[10,8],[12,6]],alerts:[[6,4],[8,6],[8,8],[12,4]],health:[[8,6],[8,8],[10,8],[12,6]],activity:[[8,8],[10,8],[12,6],[12,8]]};
 const dashDefaults=()=>[{id:'chart',x:0,y:0,w:16,h:8},{id:'execution',x:16,y:0,w:8,h:6},{id:'portfolio',x:16,y:6,w:8,h:6},{id:'market',x:0,y:8,w:8,h:6},{id:'outlook',x:8,y:8,w:8,h:6}];
 const DASH_COLS=24,DASH_ROWS=14,DASH_MAX=6;
-function dashFits(layout,item){return Number.isInteger(item.x)&&Number.isInteger(item.y)&&item.x>=0&&item.y>=0&&item.x+item.w<=DASH_COLS&&item.y+item.h<=DASH_ROWS&&(item.id==='chart'||Math.max(item.w,item.h)>=6)&&dashSizes[item.id]?.some(([w,h])=>w===item.w&&h===item.h)&&!layout.some(a=>a.id!==item.id&&item.x<a.x+a.w&&item.x+item.w>a.x&&item.y<a.y+a.h&&item.y+item.h>a.y)}
+// Presets are shortcuts only. Bounds derive from each widget's supported content sizes.
+const dashLimits=Object.fromEntries(Object.entries(dashSizes).map(([id,sizes])=>[id,{minW:id==='chart'?12:4,minH:id==='chart'?8:4,maxW:Math.max(...sizes.map(s=>s[0])),maxH:Math.max(...sizes.map(s=>s[1]))}]));
+function dashSizeAllowed(id,w,h){const l=dashLimits[id];return !!l&&Number.isInteger(w)&&Number.isInteger(h)&&w>=l.minW&&h>=l.minH&&w<=l.maxW&&h<=l.maxH&&(id==='chart'||Math.max(w,h)>=6)}
+
+function dashFits(layout,item){return Number.isInteger(item.x)&&Number.isInteger(item.y)&&item.x>=0&&item.y>=0&&item.x+item.w<=DASH_COLS&&item.y+item.h<=DASH_ROWS&&dashSizeAllowed(item.id,item.w,item.h)&&!layout.some(a=>a.id!==item.id&&item.x<a.x+a.w&&item.x+item.w>a.x&&item.y<a.y+a.h&&item.y+item.h>a.y)}
 function dashPlace(layout,id,w,h){for(let y=0;y<=DASH_ROWS-h;y++)for(let x=0;x<=DASH_COLS-w;x++){let a={id,x,y,w,h};if(dashFits(layout,a))return a}return null}
 function dashValid(layout){return Array.isArray(layout)&&layout.length<=DASH_MAX&&new Set(layout.map(a=>a.id)).size===layout.length&&layout.every(a=>dashFits(layout,a))}
 function dashReflow(layout,p){if(!dashFits([],p))return null;const rest=layout.filter(a=>a.id!==p.id),fixed=rest.filter(a=>dashFits([p],a)),moving=rest.filter(a=>!dashFits([p],a));if(!moving.length)return layout.map(a=>a.id===p.id?p:a);const origin=layout.find(a=>a.id===p.id);let visits=0;
@@ -130,10 +134,23 @@ function dashUpdate(id,action,value){let a=dashboardLayout.find(v=>v.id===id),ne
 }
 const dashTrash='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 function dashSizeSelect(id){const a=dashboardLayout.find(v=>v.id===id);return '<select aria-label="Grid size for '+esc(dashboardWidgets.find(v=>v[0]===id)[1])+'" data-dash-size="'+id+'">'+dashSizes[id].map(([w,h])=>'<option value="'+w+','+h+'" '+(a&&w===a.w&&h===a.h?'selected':'')+'>'+w+' × '+h+'</option>').join('')+'</select>'}
-function dashEditor(){return '<div class="dash-editor"><strong>Layout editor</strong><span class="muted">'+dashboardLayout.length+'/'+DASH_MAX+' widgets · 24 × 14 grid · drag anywhere on a widget to move it; drag its edges or corners to resize</span><div class="dash-manager">'+dashboardWidgets.map(([id,label])=>{const a=dashboardLayout.find(v=>v.id===id);return '<div class="dash-manager-row dash-size-row"><span>'+esc(label)+'</span><div class="dash-size-options">'+dashSizes[id].map(([w,h])=>'<button type="button" class="'+(a&&a.w===w&&a.h===h?'selected':'')+'" data-dash-preset="'+id+'" data-w="'+w+'" data-h="'+h+'" aria-pressed="'+!!(a&&a.w===w&&a.h===h)+'">'+w+' × '+h+'</button>').join('')+'</div>'+(a?'<button type="button" class="dash-remove" data-dash-remove="'+id+'" aria-label="Remove '+esc(label)+'">'+dashTrash+'</button>':'<span class="muted">Choose size to add</span>')+'</div>'}).join('')+'</div><div class="toolbar"><button id="dashReset">Restore defaults</button><button id="dashClear">Remove all</button><span class="muted" role="status">'+esc(dashMessage)+'</span></div></div>'}
+function dashEditor(){return '<div class="dash-editor"><strong>Layout editor</strong><span class="muted">'+dashboardLayout.length+'/'+DASH_MAX+' widgets · 24 × 14 grid · drag anywhere on a widget to move it; drag its edges or corners to resize freely, one cell at a time</span><div class="dash-manager">'+dashboardWidgets.map(([id,label])=>{const a=dashboardLayout.find(v=>v.id===id);return '<div class="dash-manager-row dash-size-row"><span>'+esc(label)+'<small class="dash-size-range">'+(a?'Current '+a.w+' × '+a.h+' · ':'')+'Max '+dashLimits[id].maxW+' × '+dashLimits[id].maxH+'</small></span><div class="dash-size-options">'+dashSizes[id].map(([w,h])=>'<button type="button" class="'+(a&&a.w===w&&a.h===h?'selected':'')+'" data-dash-preset="'+id+'" data-w="'+w+'" data-h="'+h+'" aria-pressed="'+!!(a&&a.w===w&&a.h===h)+'">'+w+' × '+h+'</button>').join('')+'</div>'+(a?'<button type="button" class="dash-remove" data-dash-remove="'+id+'" aria-label="Remove '+esc(label)+'">'+dashTrash+'</button>':'<span class="muted">Choose size to add</span>')+'</div>'}).join('')+'</div><div class="toolbar"><button id="dashReset">Restore defaults</button><button id="dashClear">Remove all</button><span class="muted" role="status">'+esc(dashMessage)+'</span></div></div>'}
 function dashControls(id){return '<button type="button" class="dash-remove dash-card-remove" data-dash-remove="'+id+'" aria-label="Remove widget">'+dashTrash+'</button>'}
 function dashHandles(){return ['n','s','e','w','ne','nw','se','sw'].map(edge=>'<span class="dash-resize dash-resize-'+edge+'" data-dash-edge="'+edge+'" aria-hidden="true"></span>').join('')}
-function dashSnapResize(a,edge,dx,dy){const rw=edge.includes('e')?a.w+dx:edge.includes('w')?a.w-dx:a.w,rh=edge.includes('s')?a.h+dy:edge.includes('n')?a.h-dy:a.h;let options=dashSizes[a.id].map(([w,h])=>({...a,w,h,x:edge.includes('w')?a.x+a.w-w:a.x,y:edge.includes('n')?a.y+a.h-h:a.y})).filter(p=>dashFits([],p));if(!options.length)return a;options.sort((p,q)=>((p.w-rw)**2+(p.h-rh)**2)-((q.w-rw)**2+(q.h-rh)**2));return options[0]}
+function dashSnapResize(a,edge,dx,dy){
+ const l=dashLimits[a.id],horizontal=edge.includes('e')||edge.includes('w'),vertical=edge.includes('n')||edge.includes('s');
+ const rw=edge.includes('e')?a.w+dx:edge.includes('w')?a.w-dx:a.w,rh=edge.includes('s')?a.h+dy:edge.includes('n')?a.h-dy:a.h;
+ const maxW=Math.min(l.maxW,edge.includes('w')?a.x+a.w:DASH_COLS-a.x),maxH=Math.min(l.maxH,edge.includes('n')?a.y+a.h:DASH_ROWS-a.y);
+ // Keep the opposite edge anchored; an edge gesture must not resize the perpendicular axis.
+ let best=a,score=Infinity;
+ for(let w=horizontal?l.minW:a.w;w<=(horizontal?maxW:a.w);w++)for(let h=vertical?l.minH:a.h;h<=(vertical?maxH:a.h);h++){
+  if(!dashSizeAllowed(a.id,w,h))continue;
+  const p={...a,w,h,x:edge.includes('w')?a.x+a.w-w:a.x,y:edge.includes('n')?a.y+a.h-h:a.y};
+  if(!dashFits([],p))continue;
+  const d=(w-rw)**2+(h-rh)**2;if(d<score){best=p;score=d}
+ }
+ return best
+}
 function dashPointerBind(grid){
  let gesture=null,frame=0;
  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;grid.querySelectorAll('.dash-phantom').forEach(e=>e.remove());grid.classList.remove('drag-active');gesture=null};
