@@ -1,0 +1,25 @@
+# Changelog
+
+## v1.4
+- Fixed timestamp-aware price charts, precision, range/pan controls, OHLC readouts and script cache versioning.
+- Added persistent bulk collection, gap repair, one-shot conditional retraining and separate model runtime/historical checks.
+- Added prospective risk reliability bins, historical derivatives/on-chain imports and optional local Ollama headline classification.
+- Added allocation and stop/target execution assumptions to backtests.
+- Added ten regression tests (44 total), chart-specific JS assertions and real Chromium fixture interaction checks for all 63 tabs.
+- Live providers, actual pretrained runtimes, Windows/Android execution and market evidence remain unverified.
+
+## v1.3
+- Evidence-gated approved and opt-in automatic champion/challenger deployment promotion, audit records, policy status, restore safety.
+- Historical ALFRED macro vintage importer with conservative point-in-time availability.
+- Reconstructed hourly paper portfolio equity history and missing-data gaps.
+- Overdue price/risk forecast recovery fairness fix.
+- Added Git handover, ignore rules, desktop CI definition and five regression tests (34 total).
+
+## v1.2
+Expanded desktop model library, financial prediction bundle, hybrid forecasts, multi-timeframe context, external intelligence, research experiments, backtesting, paper portfolio, backup and resource controls. 29 tests; optional actual pretrained execution unverified.
+
+## v1.1
+Persistent deployment, automatic inference, model outcome metrics, initial Chronos-2 adapter, expanded intelligence and alerts.
+
+## v1.0
+Clean-slate application foundation with 13 pages, 63 tabs, SQLite, market candles, saved custom models and timestamp evaluation.
