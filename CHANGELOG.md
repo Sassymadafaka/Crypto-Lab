@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Rename the Overview workspace page to Dashboard; preserve both existing tabs and their functionality.
+
 ## v1.5
 - Add chronological temperature scaling with prospective evidence, holdout gate and separate calibrated opportunity evidence.
 - Add immutable, user-attested point-in-time derivatives/on-chain records and separate selectable training feeds.

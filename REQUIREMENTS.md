@@ -4,7 +4,7 @@ All pages and tabs remain in scope, not all production-validated. Consult README
 
 | Page | Tabs |
 |---|---|
-| Overview | Market Overview; AI Outlook |
+| Dashboard | Market Overview; AI Outlook |
 | Markets | Price Chart; Technical Analysis; Derivatives; On-chain; Fundamentals; Historical Data |
 | Opportunities | Active Opportunities; Monitoring; Signal History; Risk Analysis |
 | Predictions | Live Forecasts; Prediction History; Actual vs Predicted; Accuracy; Forecast Calibration |

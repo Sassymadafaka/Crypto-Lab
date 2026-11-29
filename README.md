@@ -93,7 +93,7 @@ Preserve the working Alpine/system-site-packages virtual environment from v1.0/v
 ## Pages and tabs
 | Page | Implemented scope |
 |---|---|
-| Overview | Actual stored quotes, live global provider request, price chart and latest experimental forecasts |
+| Dashboard | Actual stored quotes, live global provider request, price chart and latest experimental forecasts |
 | Markets | Line/candle charts, technical indicators, derivatives, Coin Metrics on-chain, CoinGecko fundamentals, historical data |
 | Opportunities | Evidence-gated research screens, monitoring, signal history, experimental financial risk estimates |
 | Predictions | Live and historical records, filtered actual-vs-predicted chart, price error and interval coverage, probability scores, exact-target recovery |
