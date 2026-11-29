@@ -15,3 +15,12 @@ chartRange=300;chartOffset=0;chartType='line';step=3600;
 let fixtureRows=[{t:3600,step:3600,o:.12345,h:.125,l:.12,c:.12345},{t:7200,step:3600,o:.124,h:.126,l:.123,c:.124},{t:18000,step:3600,o:.125,h:.127,l:.123,c:.125},{t:21600,step:3600,o:0,h:0,l:0,c:0}];
 let line=chart(fixtureRows);chartType='candles';let candle=chart(fixtureRows);let flat=chart([fixtureRows[0]]);({line,candle,flat});`,context);
 assert(chartChecks.line.includes('2 missing intervals'));assert(chartChecks.line.includes('<polyline'));assert(chartChecks.line.includes('<circle'));assert(!chartChecks.line.includes('NaN'));assert(chartChecks.candle.includes('0.12345'));assert.equal((chartChecks.candle.match(/class="candle-hit"/g)||[]).length,3);assert(!chartChecks.flat.includes('NaN'));console.log('Chart gap, precision, OHLC and flat-range checks passed');
+
+const dashboardChecks=vm.runInContext(`
+page='Dashboard';tab='Market Overview';dashboardLoading=false;dashboardLoaded=Date.now();dashboardEdit=false;
+dashboardPrefs=dashboardWidgets.map(x=>x[0]);state.settings.watchlist=['BTC','ADA'];state.quotes=[{asset:'ADA',price:.123456,marked_at:1700000000}];
+state.forecasts=[{asset:'ADA',model:'test-model',origin:1700000000,target:Date.now()/1000+7200,issued:1700000000,reference:.1,predicted:.12,actual:null}];
+dashboardData={sentiment:{error:'Provider unavailable'},signals:{value:[]},accuracy:{value:[]},portfolio:{value:{equity:10000,cash:10000,return:0,positions:[]}},news:{value:{data:[{title:'<script>unsafe</script>',domain:'test',seendate:'fixture'}]}},events:{value:[]},resources:{value:{model_busy:false,cpu_count:4}},jobs:{value:[]}};
+render();let all=$('content').innerHTML;dashboardPrefs=['watch','market'];render();let custom=$('content').innerHTML;dashboardEdit=true;render();let edit=$('content').innerHTML;
+({all,custom,edit});`,context);
+assert(dashboardChecks.all.includes('0.123456'));assert(dashboardChecks.all.includes('Provider unavailable'));assert(dashboardChecks.all.includes('&lt;script&gt;unsafe&lt;/script&gt;'));assert(!dashboardChecks.all.includes('<script>unsafe</script>'));assert(dashboardChecks.all.includes('No active forecasts pass the research gate'));assert(dashboardChecks.all.includes('AI market outlook'));assert(!dashboardChecks.custom.includes('AI market outlook'));assert(dashboardChecks.custom.indexOf('Watchlist')<dashboardChecks.custom.indexOf('Market intelligence'));assert(dashboardChecks.edit.includes('Customize dashboard'));console.log('Dashboard real-data, empty-state, escaping and customization rendering checks passed');

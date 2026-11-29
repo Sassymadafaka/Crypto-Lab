@@ -217,7 +217,7 @@ def global_market():
  try:
   headers={};key=provider_key('COINGECKO_API_KEY');
   if key:headers['x-cg-demo-api-key']=key
-  r=httpx.get('https://api.coingecko.com/api/v3/global',headers=headers,timeout=8);r.raise_for_status();d=r.json()['data'];result={'cap':d['total_market_cap']['usd'],'dominance':d['market_cap_percentage']['btc'],'error':None}
+  r=httpx.get('https://api.coingecko.com/api/v3/global',headers=headers,timeout=8);r.raise_for_status();d=r.json()['data'];result={'cap':d['total_market_cap']['usd'],'dominance':d['market_cap_percentage']['btc'],'volume':d.get('total_volume',{}).get('usd'),'error':None}
   store_snapshot('global',result);return result
  except Exception as e:return {'cap':None,'dominance':None,'error':type(e).__name__+': CoinGecko request failed'}
 class Train(BaseModel):
