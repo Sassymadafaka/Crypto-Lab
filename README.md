@@ -8,36 +8,23 @@ Local-first research application. All 13 pages and 63 tabs have rendering paths 
 4. Model and provider compatibility must be verified on the actual device. Do not copy an old virtual environment between platforms.
 
 ## Windows desktop
-Python 3.11 or 3.12 recommended for the broadest optional model-wheel compatibility. Use PowerShell in the application directory:
+Install Python 3.11 or 3.12. Open PowerShell in the extracted project folder containing `start-windows.ps1` and run:
 
-```
-powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Profile FullML
+```powershell
 powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
-Open http://127.0.0.1:8000. The server binds to loopback and restricts Host headers. It is not a public service and has no multi-user authentication. Do not expose it on the internet.
+
+Keep PowerShell open and visit [http://127.0.0.1:8000/](http://127.0.0.1:8000/) on the same device. The startup script creates the virtual environment and installs the core dependencies on first run. Press Ctrl+C to stop the portal.
+
+For optional desktop ML packages, run this setup command before starting the portal:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Profile FullML
+```
 
 `setup-windows.ps1 -Profile Standard` installs only core API/scientific packages. `FullML` adds XGBoost, LightGBM, psutil and tzdata. Optional profiles `Chronos`, `Timestral`, `TimesFM`, `FineTune` add their specific runtime as well. Install one profile at a time as needed; do not automatically download all weights. Git is required for the Timestral source install. Choose the appropriate official PyTorch distribution for CPU/CUDA separately; verify GPU compatibility before selecting CUDA in Resource Management. Optional model runtime versions and package combinations must be checked on the target machine. The setup script does not install CUDA drivers or download checkpoints.
 
 Linux desktop: create a virtual environment, `pip install -r requirements-desktop-ml.txt`, and install optional requirement files only for chosen models. Start with `python -m uvicorn app:app --host 127.0.0.1 --port 8000`.
-
-## Run the portal in Codex Cloud
-
-From the repository root, install the core dependencies if needed and run the same startup command used for the cloud preview:
-
-```bash
-python -m pip install -r requirements.txt
-mkdir -p /workspace/work/crypto-lab-preview-data
-CRYPTOLAB_DATA=/workspace/work/crypto-lab-preview-data python -m uvicorn app:app --host 0.0.0.0 --port 3001
-```
-
-In a second terminal in the same environment, check that the portal and API respond:
-
-```bash
-curl -fsS http://127.0.0.1:3001/ -o /dev/null
-curl -fsS http://127.0.0.1:3001/api/state
-```
-
-Inside the cloud environment, open `http://127.0.0.1:3001/` in its browser. To open the app from your own browser, use the hosted preview URL if Codex provides one for port `3001`. The `0.0.0.0` address in the startup log tells Uvicorn where to listen. For local Windows use, follow the Windows desktop steps above and open `http://127.0.0.1:8000/`.
 
 ## Android/Acode (optional)
 Preserve the working Alpine/system-site-packages virtual environment from v1.0/v1.1. Use `source .venv/bin/activate` and `python -m uvicorn app:app --host 127.0.0.1 --port 8000`. `requirements-mobile.txt` supports API/dashboard-only installations; use compatible precompiled NumPy, SciPy, scikit-learn, Joblib and threadpoolctl for custom ML. Do not install desktop foundation/GPU/fine-tuning profiles in Acode unless you have established compatibility. Android is not a verified runtime for PyTorch or this release. Ridge and lightweight custom models are preferable on mobile.
