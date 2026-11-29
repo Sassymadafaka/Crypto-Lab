@@ -21,7 +21,8 @@ from pydantic import BaseModel, Field
 import httpx
 ROOT=Path(__file__).resolve().parent
 DATA=Path(os.getenv('CRYPTOLAB_DATA',str(ROOT/'data')))
-ASSETS={'BTC','ETH','ADA','SOL','XRP'}
+ASSET_CATALOG={"BTC":["Bitcoin","bitcoin"],"ETH":["Ethereum","ethereum"],"ADA":["Cardano","cardano"],"SOL":["Solana","solana"],"XRP":["XRP","ripple"],"DOGE":["Dogecoin","dogecoin"],"AVAX":["Avalanche","avalanche-2"],"LINK":["Chainlink","chainlink"],"DOT":["Polkadot","polkadot"],"LTC":["Litecoin","litecoin"],"BCH":["Bitcoin Cash","bitcoin-cash"],"XLM":["Stellar","stellar"],"HBAR":["Hedera","hedera-hashgraph"],"SUI":["Sui","sui"],"APT":["Aptos","aptos"],"NEAR":["NEAR Protocol","near"],"ATOM":["Cosmos","cosmos"],"UNI":["Uniswap","uniswap"],"AAVE":["Aave","aave"],"SHIB":["Shiba Inu","shiba-inu"]}
+ASSETS=set(ASSET_CATALOG)
 INTERVALS={60,300,900,3600,14400,21600,86400}
 class ModelJobLock:
  """Single-worker lock with atomic, process-local execution telemetry."""
@@ -210,7 +211,7 @@ def storage_size():
 @app.get('/api/state')
 def state():
  with db() as c:
-  return {'settings':config(),'coverage':[dict(r) for r in c.execute('SELECT asset,step,COUNT(*) count,MIN(t) first,MAX(t) last FROM candles GROUP BY asset,step')],'models':[dict(r)|{'metrics':json.loads(r['metrics'])} for r in c.execute('SELECT * FROM models')],'forecasts':[dict(r) for r in c.execute('SELECT forecasts.*,intervals.low,intervals.high,forecast_risk.details risk_details,forecast_risk.outcome risk_outcome FROM forecasts LEFT JOIN intervals ON intervals.forecast=forecasts.id LEFT JOIN forecast_risk ON forecast_risk.forecast=forecasts.id ORDER BY issued DESC LIMIT 500')],'deployments':[r[0] for r in c.execute('SELECT model FROM deployments WHERE enabled=1')],'alerts':[dict(r) for r in c.execute('SELECT * FROM alerts ORDER BY id DESC')],'ai_alerts':[dict(r) for r in c.execute('SELECT * FROM ai_alerts ORDER BY id DESC')], 'quotes':[dict(r) for r in c.execute('SELECT a.asset,a.c price,a.t+3600 marked_at FROM candles a JOIN (SELECT asset,MAX(t) t FROM candles WHERE step=3600 GROUP BY asset) b ON a.asset=b.asset AND a.t=b.t WHERE a.step=3600')],'experiments':[dict(r)|{'metrics':json.loads(r['metrics'])} for r in c.execute('SELECT * FROM experiments ORDER BY id DESC LIMIT 100')],'storage_bytes':storage_size(),'logs':[dict(r) for r in c.execute('SELECT * FROM logs ORDER BY id DESC LIMIT 100')]}
+  return {'assets':ASSET_CATALOG,'settings':config(),'coverage':[dict(r) for r in c.execute('SELECT asset,step,COUNT(*) count,MIN(t) first,MAX(t) last FROM candles GROUP BY asset,step')],'models':[dict(r)|{'metrics':json.loads(r['metrics'])} for r in c.execute('SELECT * FROM models')],'forecasts':[dict(r) for r in c.execute('SELECT forecasts.*,intervals.low,intervals.high,forecast_risk.details risk_details,forecast_risk.outcome risk_outcome FROM forecasts LEFT JOIN intervals ON intervals.forecast=forecasts.id LEFT JOIN forecast_risk ON forecast_risk.forecast=forecasts.id ORDER BY issued DESC LIMIT 500')],'deployments':[r[0] for r in c.execute('SELECT model FROM deployments WHERE enabled=1')],'alerts':[dict(r) for r in c.execute('SELECT * FROM alerts ORDER BY id DESC')],'ai_alerts':[dict(r) for r in c.execute('SELECT * FROM ai_alerts ORDER BY id DESC')], 'quotes':[dict(r) for r in c.execute('SELECT a.asset,a.c price,a.t+3600 marked_at FROM candles a JOIN (SELECT asset,MAX(t) t FROM candles WHERE step=3600 GROUP BY asset) b ON a.asset=b.asset AND a.t=b.t WHERE a.step=3600')],'experiments':[dict(r)|{'metrics':json.loads(r['metrics'])} for r in c.execute('SELECT * FROM experiments ORDER BY id DESC LIMIT 100')],'storage_bytes':storage_size(),'logs':[dict(r) for r in c.execute('SELECT * FROM logs ORDER BY id DESC LIMIT 100')]}
 class Settings(BaseModel):
  watchlist:list[str];theme:str='light';monitor:bool=False;threads:int=Field(2,ge=1,le=16);auto_predict:bool=False;refresh_seconds:int=Field(300,ge=60,le=3600);intelligence_monitor:bool=False;pause_on_battery:bool=True;min_free_ram_mb:int=Field(0,ge=0,le=65536);browser_notifications:bool=False;inference_device:str='cpu'
 @app.put('/api/settings')
@@ -247,7 +248,7 @@ def global_market():
   if key:headers['x-cg-demo-api-key']=key
   r=httpx.get('https://api.coingecko.com/api/v3/global',headers=headers,timeout=8);r.raise_for_status();d=r.json()['data'];result={'cap':d['total_market_cap']['usd'],'dominance':d['market_cap_percentage']['btc'],'volume':d.get('total_volume',{}).get('usd'),'error':None}
   store_snapshot('global',result);return result
- except Exception as e:return {'cap':None,'dominance':None,'error':type(e).__name__+': CoinGecko request failed'}
+ except Exception as e:return {'cap':None,'dominance':None,'volume':None,'error':type(e).__name__+': CoinGecko request failed'}
 class Train(BaseModel):
  asset:str='BTC';step:int=3600;horizon:int=Field(1,ge=1,le=30);kind:str='ridge';cutoff:int;start:int=0;profile:str='technical';feeds:list[str]=Field(default_factory=list);cross:bool=False;profit_barrier:float=Field(.03,gt=0,le=2,allow_inf_nan=False);loss_barrier:float=Field(.02,gt=0,lt=1,allow_inf_nan=False)
 @app.post('/api/train')
@@ -502,12 +503,12 @@ def intelligence(feed:str):
    if not isinstance(data,list):raise ValueError('Unexpected ETF response')
    data=[{k:a.get(k) for k in ('timestamp','flow_usd','price_usd','etf_flows')} for a in sorted(data,key=lambda a:a.get('timestamp',0))[-30:]]
   elif feed=='news':
-   r=httpx.get('https://api.gdeltproject.org/api/v2/doc/doc',params={'query':'(bitcoin OR ethereum OR cardano OR cryptocurrency) sourcelang:english','mode':'artlist','format':'json','timespan':'2d','maxrecords':25,'sort':'DateDesc'},timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('title','domain','url','seendate')} for a in r.json().get('articles',[])]
+   r=httpx.get('https://api.gdeltproject.org/api/v2/doc/doc',params={'query':'(bitcoin OR ethereum OR cardano OR solana OR dogecoin OR avalanche OR chainlink OR polkadot OR litecoin OR cryptocurrency) sourcelang:english','mode':'artlist','format':'json','timespan':'2d','maxrecords':25,'sort':'DateDesc'},timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('title','domain','url','seendate')} for a in r.json().get('articles',[])]
   elif feed=='derivatives':
-   r=httpx.get('https://futures.kraken.com/derivatives/api/v3/tickers',timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('symbol','markPrice','indexPrice','openInterest','fundingRate','volume24h')} for a in r.json()['tickers'] if a.get('symbol') in ('PF_XBTUSD','PF_ETHUSD','PF_ADAUSD','PF_SOLUSD','PF_XRPUSD')]
+   r=httpx.get('https://futures.kraken.com/derivatives/api/v3/tickers',timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('symbol','markPrice','indexPrice','openInterest','fundingRate','volume24h')} for a in r.json()['tickers'] if a.get('symbol') in {'PF_'+('XBT' if a=='BTC' else a)+'USD' for a in ASSETS}]
   elif feed=='fundamentals':
    key=provider_key('COINGECKO_API_KEY');headers={'x-cg-demo-api-key':key} if key else {}
-   r=httpx.get('https://api.coingecko.com/api/v3/coins/markets',params={'vs_currency':'usd','ids':'bitcoin,ethereum,cardano,solana,ripple'},headers=headers,timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('symbol','market_cap','circulating_supply','total_volume','last_updated')} for a in r.json()]
+   r=httpx.get('https://api.coingecko.com/api/v3/coins/markets',params={'vs_currency':'usd','ids':','.join(v[1] for v in ASSET_CATALOG.values())},headers=headers,timeout=15);r.raise_for_status();data=[{k:a.get(k) for k in ('symbol','market_cap','circulating_supply','total_volume','last_updated')} for a in r.json()]
   else:
    key=provider_key('FRED_API_KEY')
    if not key:return {'data':[],'error':'Set FRED_API_KEY before server startup','retrieved_at':int(time.time())}
