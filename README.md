@@ -20,6 +20,25 @@ Open http://127.0.0.1:8000. The server binds to loopback and restricts Host head
 
 Linux desktop: create a virtual environment, `pip install -r requirements-desktop-ml.txt`, and install optional requirement files only for chosen models. Start with `python -m uvicorn app:app --host 127.0.0.1 --port 8000`.
 
+## Run the portal in Codex Cloud
+
+From the repository root, install the core dependencies if needed and run the same startup command used for the cloud preview:
+
+```bash
+python -m pip install -r requirements.txt
+mkdir -p /workspace/work/crypto-lab-preview-data
+CRYPTOLAB_DATA=/workspace/work/crypto-lab-preview-data python -m uvicorn app:app --host 0.0.0.0 --port 3001
+```
+
+In a second terminal in the same environment, check that the portal and API respond:
+
+```bash
+curl -fsS http://127.0.0.1:3001/ -o /dev/null
+curl -fsS http://127.0.0.1:3001/api/state
+```
+
+Inside the cloud environment, open `http://127.0.0.1:3001/` in its browser. To open the app from your own browser, use the hosted preview URL if Codex provides one for port `3001`. The `0.0.0.0` address in the startup log tells Uvicorn where to listen. For local Windows use, follow the Windows desktop steps above and open `http://127.0.0.1:8000/`.
+
 ## Android/Acode (optional)
 Preserve the working Alpine/system-site-packages virtual environment from v1.0/v1.1. Use `source .venv/bin/activate` and `python -m uvicorn app:app --host 127.0.0.1 --port 8000`. `requirements-mobile.txt` supports API/dashboard-only installations; use compatible precompiled NumPy, SciPy, scikit-learn, Joblib and threadpoolctl for custom ML. Do not install desktop foundation/GPU/fine-tuning profiles in Acode unless you have established compatibility. Android is not a verified runtime for PyTorch or this release. Ridge and lightweight custom models are preferable on mobile.
 
