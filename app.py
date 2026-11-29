@@ -195,7 +195,7 @@ def cycle(stop=None):
 @asynccontextmanager
 async def lifespan(app):
  init();maintenance.recover_interrupted(sys.modules[__name__]);stop=threading.Event();threading.Thread(target=monitor,args=(stop,),daemon=True).start();yield;stop.set()
-app=FastAPI(title='Crypto Lab v1.5',lifespan=lifespan)
+app=FastAPI(title='Crypto Lab v1.7',lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]','testserver'])
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 @app.get('/')
