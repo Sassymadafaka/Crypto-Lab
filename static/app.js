@@ -19,21 +19,40 @@ function friendlyError(detail,context='data'){
 }
 function errorHint(detail,context='data'){
  const raw=typeof detail==='string'?detail:JSON.stringify(detail??'Unknown error');
- return '<span class="friendly-error"><span>'+esc(friendlyError(raw,context))+'</span> <button type="button" class="error-info" aria-label="Technical details" title="'+esc(raw)+'" data-error-detail="'+esc(raw)+'">ⓘ</button></span>';
+ return '<span class="friendly-error"><span>'+esc(friendlyError(raw,context))+'</span> <button type="button" class="error-info" aria-label="Show technical details" aria-expanded="false" data-error-detail="'+esc(raw)+'"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg></button></span>';
 }
+let errorAnchor=null,errorPinned=false;
 function bindErrorHints(){
  for(const b of document.querySelectorAll('.error-info')){
-  b.onpointerenter=()=>showErrorHint(b);b.onpointerleave=()=>{if(document.activeElement!==b)hideErrorHint()};
-  b.onfocus=()=>showErrorHint(b);b.onblur=hideErrorHint;b.onclick=()=>showErrorHint(b);
-  b.onkeydown=e=>{if(e.key==='Escape')hideErrorHint()};
+  b.onpointerenter=e=>{if(e.pointerType!=='touch'&&!errorPinned)showErrorHint(b)};
+  b.onpointerleave=()=>{if(!errorPinned&&document.activeElement!==b)hideErrorHint()};
+  b.onfocus=()=>{if(!errorPinned)showErrorHint(b)};
+  b.onblur=()=>{if(errorAnchor===b&&!errorPinned)hideErrorHint()};
+  b.onclick=()=>{if(errorAnchor===b&&errorPinned){hideErrorHint();return}showErrorHint(b,true)};
+  b.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();hideErrorHint()}};
  }
 }
-function hideErrorHint(){const el=document.getElementById('technicalTooltip');if(el)el.hidden=true}
-function showErrorHint(b){
+function hideErrorHint(){const el=document.getElementById('technicalTooltip');if(errorAnchor){errorAnchor.setAttribute('aria-expanded','false');errorAnchor.removeAttribute('aria-describedby')}errorAnchor=null;errorPinned=false;if(el)el.hidden=true}
+function showErrorHint(b,pin=false){
  const el=document.getElementById('technicalTooltip');if(!el)return;
- el.textContent=b.dataset.errorDetail;el.hidden=false;const r=b.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
- el.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
- el.style.top=(r.bottom+h+12<=window.innerHeight?r.bottom+6:Math.max(8,r.top-h-6))+'px';
+ if(errorAnchor&&errorAnchor!==b)hideErrorHint();
+ errorAnchor=b;errorPinned=pin;b.setAttribute('aria-expanded','true');b.setAttribute('aria-describedby','technicalTooltip');
+ const detail=document.getElementById('technicalTooltipDetail');detail.textContent=b.dataset.errorDetail;el.hidden=false;
+ positionErrorHint();
+}
+function positionErrorHint(){
+ const el=document.getElementById('technicalTooltip');if(!el||el.hidden||!errorAnchor)return;
+ if(!errorAnchor.isConnected){hideErrorHint();return}
+ const r=errorAnchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+ if(r.bottom<0||r.top>window.innerHeight||r.right<0||r.left>window.innerWidth){hideErrorHint();return}
+ const left=Math.max(8,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-8)),above=r.bottom+h+12>window.innerHeight&&r.top>=h+10;
+ el.style.left=left+'px';el.style.top=Math.max(8,Math.min(above?r.top-h-9:r.bottom+9,window.innerHeight-h-8))+'px';
+ el.dataset.side=above?'above':'below';el.style.setProperty('--tip-arrow',Math.max(12,Math.min(w-12,r.left+r.width/2-left))+'px');
+}
+if(typeof window!=='undefined'&&document.addEventListener){
+ document.addEventListener('pointerdown',e=>{if(errorAnchor&&!errorAnchor.contains(e.target)&&!document.getElementById('technicalTooltip')?.contains(e.target))hideErrorHint()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideErrorHint()});
+ window.addEventListener('resize',positionErrorHint);document.addEventListener('scroll',positionErrorHint,true);
 }
 
 const card=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`,metric=(n,v)=>card(`<span class="muted">${n}</span>`,`<div class="metric">${v}</div>`),table=(heads,rows)=>rows.length?`<div class="tablewrap"><table><thead><tr>${heads.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td>${x&&(/^error$/i.test(heads[i])||(heads[i]==='Message'&&r[1]==='Errors'))?errorHint(x,'activity'):esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p>No records yet.</p>',button=(id,label)=>`<button class="primary" id="${id}">${label}</button>`,sel=(id,values,value)=>`<select id="${id}">${values.map(([v,n])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(n)}</option>`).join('')}</select>`,assets=['BTC','ETH','ADA','SOL','XRP'].map(x=>[x,x]),steps=[[60,'1 minute'],[300,'5 minutes'],[900,'15 minutes'],[3600,'1 hour'],[14400,'4 hours'],[21600,'6 hours'],[86400,'1 day']];
