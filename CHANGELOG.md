@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.9.2
+- Allow free integer-grid resizing instead of restricting edge/corner gestures to preset sizes. Retain presets as shortcuts, enforce per-widget maximum dimensions, minimum four cells on either axis and at least six on one axis for non-chart widgets; chart minimum 12 × 8. Show current dimensions and maximum in the editor.
+
 ## v1.9.1
 - Show all widget-specific size presets in the layout editor, including widgets not yet added.
 - Move widgets directly with pointer gestures and resize from any edge or corner, snapping to allowed sizes; preview placement and displaced widgets with live grid phantoms.
