@@ -130,7 +130,7 @@ def install(core):
   check(b.asset,b.step)
   if b.mode not in ('benchmark','features','window','walk'):raise HTTPException(400,'Unknown experiment type')
   operations.resource_guard(core,training=True)
-  if not core.LOCK.acquire(False):raise HTTPException(409,'Another model job is running')
+  if not core.LOCK.acquire(False,kind='Research training',asset=b.asset,algorithm=b.mode):raise HTTPException(409,'Another model job is running')
   try:
    cutoff=min(b.cutoff or int(time.time()),int(time.time()));rows=[r for r in core.candle_rows(b.asset,b.step) if r['t']+b.step<=cutoff][-20000:];
    try:builder=financial.FeatureBuilder(core,b.asset,b.step,b.profile,b.feeds,b.cross)
@@ -174,7 +174,7 @@ def install(core):
   return keys()
  @app.get('/api/backup')
  def backup():
-  if not core.LOCK.acquire(False):raise HTTPException(409,'Wait for model job to finish')
+  if not core.LOCK.acquire(False,kind='Backup'):raise HTTPException(409,'Wait for model job to finish')
   import tempfile
   from fastapi.responses import FileResponse
   from starlette.background import BackgroundTask
