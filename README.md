@@ -1,4 +1,4 @@
-# Crypto Lab v1.4 — research and chart usability release
+# Crypto Lab v1.5 — calibration, historical provenance and delivery
 Local-first research application. All 13 pages and 63 tabs have rendering paths and functional views. This is an experimental research release, not a validated trading system. No real-money trading. Windows/Linux desktop is the full deployment target; Android/Acode is an optional compatibility profile, not a constraint on the desktop feature set.
 
 ## Quick start — Windows PowerShell
@@ -24,19 +24,34 @@ Open http://127.0.0.1:8000. Stop with Ctrl+C. Run a single server process (no mu
 .\.venv\Scripts\python.exe -m pip install -r requirements-desktop-ml.txt
 ```
 
-## v1.4 testing workflow
+## Core testing workflow
 1. Markets > Price Chart: refresh, switch asset/interval, choose line/candlestick, change visible range, move older/newer and inspect candle OHLC values. The portal loads up to 1,500 stored candles. Missing intervals are visible. The latest metric is the latest stored completed close, not a tick quote.
 2. Data Centre > Historical Data: start a bulk job (up to 60,000 completed periods); dates are UTC and end-exclusive. Existing complete windows are skipped. Pause between requests, resume failed/paused jobs, retry incomplete coverage. A restarted server marks active jobs paused. Requests can include earlier candles in the final batch; progress counts only records within the chosen range. Provider limitations and empty ranges remain visible.
 3. Data Centre > Data Quality: repair a bounded number of internal missing intervals. Missing data is never fabricated.
 4. Model Lab > Model Registry: verify a registered model runtime, or evaluate up to 20 historical non-overlapping windows after its training cutoff. Dry-run results are stored separately from live forecasts. Foundation pretraining coverage is unknown; results are not prospective evidence.
 5. Model Lab > Model Comparison: optionally enable one-shot conditional retraining for a deployed custom model. Requires at least 30 completed non-overlapping prospective forecasts, recent normalized MAE at least as high as the no-change baseline, fresh candles and a retry cooldown. The newly saved challenger is not deployed by this policy. Review and deploy it manually. Live monitoring must be enabled. Existing promotion policies remain separate.
-6. Predictions > Forecast Calibration: compare Brier score with the historical prior and inspect class reliability bins. Small bins are descriptive only; no recalibration is claimed.
+6. Predictions > Forecast Calibration: compare Brier score with the historical prior and inspect class reliability bins. Small bins are descriptive only. See the v1.5 workflow for optional recalibration.
 7. Markets > Derivatives / On-chain: import historical Kraken analytics or Coin Metrics metrics, then load saved observations. Historical results are research-only because revision and exact publication times are unverified. They are not backdated into training snapshots. Coverage is provider-dependent; request smaller ranges when pagination is incomplete.
 8. Intelligence > Market News: refresh actual news and optionally classify retrieved titles using a running local Ollama runtime at 127.0.0.1:11434 and an installed model. Only title/domain text is sent locally. Explicitly confirm each analysis; no classification is used as a trading signal.
-9. Backtesting > Strategy Testing: use a saved custom model with post-cutoff candles. Configure optional capital allocation, stop loss and take profit, fees and slippage. OHLC gaps fill at the open; double-hit bars conservatively assume stop first. Intrabar exits are represented by the containing bar close. No real orders or order-book impact modelling.
+9. Backtesting > Strategy Testing: use a saved custom model with post-cutoff candles. Configure optional capital allocation, stop loss and take profit, fees and slippage. OHLC gaps fill at the open; double-hit bars conservatively assume stop first. Intrabar exits are represented by the containing bar close. No real orders. Optional spread/impact scenarios are not observed order book execution.
 
-## v1.4 validation and remaining limitations
-44 Python tests and 63 DOM-stub tab rendering checks passed, including chart gap/precision/flat-price checks. Chromium interacted with all 63 tabs and chart controls through an in-process FastAPI test transport with controlled fixture data; direct browser-to-local-server navigation was blocked in the development environment. No live provider request, pretrained checkpoint execution, Ollama inference or actual Windows/Android installation was verified. Actual market benchmarking must be run on real downloaded data. Do not infer trading profitability from fixtures. Optional alert delivery beyond foreground browser notifications, point-in-time external provider data backfill beyond ALFRED and market microstructure execution remain limitations.
+## v1.5 testing workflow
+
+1. Predictions > Forecast Calibration: select a financial model with at least 100 non-overlapping, prospectively issued and matured risk labels. Fit temperature scaling on the first 70%; assess the last 30% by log loss and Brier score. Enable only a candidate improving both (Brier non-worse). Raw probabilities remain in new forecast records; historical forecasts are unchanged. A newly calibrated model needs its own 30 matured non-overlapping risk forecasts beating the prior before its risk probabilities can pass the opportunity gate. Repeated use of the same holdout can overfit; this is not proof of live reliability.
+2. Data Centre > Data Providers or Markets > On-chain: import a JSON array of original, source-attested as-of data with `feed`, `asset`, `observed`, `available` (Unix UTC seconds), `source` (HTTPS evidence URL), and `values`. `derivatives_pit` takes mark price, index price, open interest and funding rate; `onchain_pit` takes active addresses and transaction count. Only submit data whose original availability is documented. The server validates shape and ordering, stores retrieval time separately, never overwrites the same vintage, and does not verify the source itself. Use the distinct attested feature names when training new models; normal provider imports remain research-only. Historical training may change if additional genuine vintages are imported; record dataset snapshots for reproducible research.
+3. Backtesting > Strategy Testing: optionally enter full spread in basis points, square-root impact coefficient in basis points, and initial USD capital. Scenario cost = fixed slippage + half spread + impact coefficient × sqrt(order notional / prior completed candle USD turnover). Orders exceeding prior turnover are skipped when impact enabled. Exit uses the same estimate. Buy-and-hold uses only fixed fees/slippage; not a cost-matched comparator when spread/impact is enabled. These are assumptions, not measured tick execution.
+4. Settings > Notifications: configure a Telegram bot you control and destination chat. Start a conversation with the bot or add it to your chosen chat. Set the following in PowerShell before launching (replace placeholders locally; never commit the token):
+
+```powershell
+$env:CRYPTOLAB_TELEGRAM_TOKEN = 'YOUR_BOT_TOKEN'
+$env:CRYPTOLAB_TELEGRAM_CHAT_ID = 'YOUR_NUMERIC_CHAT_ID'
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Send a test message from Settings, then explicitly enable Telegram and live monitoring. Price and research alert identifiers from the last 24 hours can be queued. Failed sends retry up to three times with at least five minutes between attempts; a timeout can cause duplicate delivery. Interrupted sends remain in the uncertain `sending` state. Delivery status is available in the portal. No credentials are stored in the database or echoed by the API. Backup restore disables remote delivery. Do not share your token in chat or commit it to Git.
+
+## v1.5 validation and remaining limitations
+49 Python tests and 63 DOM-stub tab checks passed, including chart gap/precision/flat-price checks. Chromium navigation and chart interactions passed with fixtures through an in-process FastAPI transport. No actual external provider request, pretrained checkpoint execution, Ollama inference, Telegram message, native Windows/Android installation or real-market model benchmark has been validated in the development environment. DNS resolution for external providers was unavailable. Attested historical features are not automatic verified provider vintage feeds; market execution estimates are scenarios, not tick-level microstructure; email and other delivery channels are not implemented. No model is proven profitable. Run actual runtime checks and research on downloaded market data before relying on any outputs.
 
 Run tests:
 

@@ -8,6 +8,7 @@ import maintenance
 import intelligence_history
 import model_validation
 import execution
+import release15
 from extensions import FOUNDATION, REPOS
 from pathlib import Path
 from datetime import datetime, timezone
@@ -47,6 +48,7 @@ def init():
   maintenance.init(c)
   intelligence_history.init(c)
   model_validation.init(c)
+  release15.init(c)
   c.execute("CREATE TABLE IF NOT EXISTS macro_vintages(vintage TEXT PRIMARY KEY,available INTEGER NOT NULL,retrieved INTEGER NOT NULL,payload TEXT NOT NULL)")
   c.execute("CREATE TABLE IF NOT EXISTS promotion_policies(champion TEXT,challenger TEXT,enabled INTEGER NOT NULL,last_checked INTEGER NOT NULL,status TEXT NOT NULL,PRIMARY KEY(champion,challenger))")
   c.execute("CREATE TABLE IF NOT EXISTS model_promotions(id INTEGER PRIMARY KEY,t INTEGER,champion TEXT,challenger TEXT,detail TEXT)")
@@ -161,10 +163,11 @@ def cycle(stop=None):
  lifecycle.run_policies(sys.modules[__name__])
  if not (stop and stop.is_set()):maintenance.run_retrain(sys.modules[__name__])
  refresh_signals()
+ release15.deliver(sys.modules[__name__])
 @asynccontextmanager
 async def lifespan(app):
  init();maintenance.recover_interrupted(sys.modules[__name__]);stop=threading.Event();threading.Thread(target=monitor,args=(stop,),daemon=True).start();yield;stop.set()
-app=FastAPI(title='Crypto Lab v1.4',lifespan=lifespan)
+app=FastAPI(title='Crypto Lab v1.5',lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','[::1]','testserver'])
 app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
 @app.get('/')
@@ -320,6 +323,7 @@ def predict(b:Predict):
   price,bounds,risk=model_price(m,rows)
   now=int(time.time())
   if now>=target:raise HTTPException(409,'Inference finished after target; forecast not recorded')
+  if risk:risk=release15.apply(sys.modules[__name__],m['id'],risk,now)
   if not math.isfinite(price) or price<=0:raise HTTPException(422,'Invalid forecast')
   with db() as c:
    c.execute('INSERT OR IGNORE INTO forecasts(model,asset,step,issued,origin,target,reference,predicted) VALUES(?,?,?,?,?,?,?,?)',(m['id'],m['asset'],step,now,origin,target,rows[-1]['c'],price))
@@ -405,7 +409,7 @@ def accuracy():
  return result
 
 class Backtest(BaseModel):
- model:str;fee_bps:float=Field(20,ge=0,le=500,allow_inf_nan=False);slippage_bps:float=Field(5,ge=0,le=500,allow_inf_nan=False);min_return:float=Field(0.005,ge=0,le=1,allow_inf_nan=False);allocation:float=Field(1,gt=0,le=1,allow_inf_nan=False);stop_loss:float=Field(0,ge=0,lt=1,allow_inf_nan=False);take_profit:float=Field(0,ge=0,le=2,allow_inf_nan=False)
+ model:str;fee_bps:float=Field(20,ge=0,le=500,allow_inf_nan=False);slippage_bps:float=Field(5,ge=0,le=500,allow_inf_nan=False);min_return:float=Field(0.005,ge=0,le=1,allow_inf_nan=False);allocation:float=Field(1,gt=0,le=1,allow_inf_nan=False);stop_loss:float=Field(0,ge=0,lt=1,allow_inf_nan=False);take_profit:float=Field(0,ge=0,le=2,allow_inf_nan=False);spread_bps:float=Field(0,ge=0,le=500,allow_inf_nan=False);impact_bps:float=Field(0,ge=0,le=500,allow_inf_nan=False);capital_usd:float=Field(10000,gt=0,le=1e9,allow_inf_nan=False)
 @app.post('/api/backtest')
 def backtest(b:Backtest):
  """Frozen custom model, strictly after cutoff, non-overlapping long/flat trades."""
@@ -432,14 +436,16 @@ def backtest(b:Backtest):
   for p,(i,t,entry,exit) in zip(pred,samples):
    actual=exit/entry-1;errs.append(abs(float(p)-actual));baseline.append(abs(actual))
    if i<next_index or p<=b.min_return:continue
-   fill=rows[i+1]['o']*(1+slip);cost=fill*(1+fee);future=rows[i+1:i+h+1];j,exit_price,reason=execution.exit_trade(future,fill,b.stop_loss,b.take_profit);sell=exit_price*(1-slip);net=sell*(1-fee)/cost-1;invested=equity*b.allocation;cash=equity-invested
+   effective=execution.cost_fraction(slip,b.spread_bps,b.impact_bps,equity*b.allocation*b.capital_usd,rows[i]['c']*rows[i]['v'])
+   if effective is None:continue
+   fill=rows[i+1]['o']*(1+effective);cost=fill*(1+fee);future=rows[i+1:i+h+1];j,exit_price,reason=execution.exit_trade(future,fill,b.stop_loss,b.take_profit);sell=exit_price*(1-effective);net=sell*(1-fee)/cost-1;invested=equity*b.allocation;cash=equity-invested
    for r in future[:j+1]:
     # Use the entire final OHLC bar for a conservative upper bound on intrabar drawdown, not an exact path.
-    intrapeak=max(intrapeak,cash+invested*r['h']*(1-slip)*(1-fee)/cost);intrabar=max(intrabar,1-(cash+invested*r['l']*(1-slip)*(1-fee)/cost)/intrapeak)
+    intrapeak=max(intrapeak,cash+invested*r['h']*(1-effective)*(1-fee)/cost);intrabar=max(intrabar,1-(cash+invested*r['l']*(1-effective)*(1-fee)/cost)/intrapeak)
    equity=cash+invested*(1+net);peak=max(peak,equity);intrapeak=max(intrapeak,equity);drawdown=max(drawdown,1-equity/peak);next_index=i+j+1
-   trades.append({'origin':t,'target':t+(j+1)*step,'entry':fill,'exit':sell,'net':net,'equity':equity,'exit_reason':reason,'allocation':b.allocation})
+   trades.append({'origin':t,'target':t+(j+1)*step,'entry':fill,'exit':sell,'net':net,'equity':equity,'exit_reason':reason,'estimated_cost_bps':effective*10000,'allocation':b.allocation})
   buyhold=rows[samples[-1][0]+h]['c']*(1-slip)*(1-fee)/(rows[samples[0][0]+1]['o']*(1+slip)*(1+fee))-1
-  result={'samples':len(samples),'mae_return':sum(errs)/len(errs),'baseline_mae_return':sum(baseline)/len(baseline),'net_return':equity-1,'buy_hold_return':buyhold,'closed_trade_drawdown':drawdown,'conservative_intrabar_drawdown':intrabar,'win_rate':sum(t['net']>0 for t in trades)/len(trades) if trades else None,'trade_count':len(trades),'trades':trades[-100:],'fee_bps_per_side':b.fee_bps,'slippage_bps_per_side':b.slippage_bps,'min_return':b.min_return,'allocation':b.allocation,'stop_loss':b.stop_loss,'take_profit':b.take_profit,'asset':m['asset'],'cutoff':m['cutoff'],'first_origin':samples[0][1],'last_target':samples[-1][1]+h*step}
+  result={'samples':len(samples),'mae_return':sum(errs)/len(errs),'baseline_mae_return':sum(baseline)/len(baseline),'net_return':equity-1,'buy_hold_return':buyhold,'closed_trade_drawdown':drawdown,'conservative_intrabar_drawdown':intrabar,'win_rate':sum(t['net']>0 for t in trades)/len(trades) if trades else None,'trade_count':len(trades),'trades':trades[-100:],'fee_bps_per_side':b.fee_bps,'slippage_bps_per_side':b.slippage_bps,'spread_bps':b.spread_bps,'impact_bps':b.impact_bps,'capital_usd':b.capital_usd,'cost_note':'Buy-and-hold comparator uses fixed fees and slippage only; strategy adds estimated spread and impact when enabled.','min_return':b.min_return,'allocation':b.allocation,'stop_loss':b.stop_loss,'take_profit':b.take_profit,'asset':m['asset'],'cutoff':m['cutoff'],'first_origin':samples[0][1],'last_target':samples[-1][1]+h*step}
   with db() as c:c.execute('INSERT INTO experiments(t,model,metrics) VALUES(?,?,?)',(int(time.time()),b.model,json.dumps(result)))
   return result
  finally:LOCK.release()
@@ -500,7 +506,7 @@ def refresh_signals():
   for f in pending:
    hist=c.execute('SELECT f.* FROM forecasts f JOIN forecast_evaluations e ON e.forecast=f.id WHERE f.model=? AND f.actual IS NOT NULL AND f.target<=? AND e.evaluated<=? ORDER BY f.origin,f.target',(f['model'],f['issued'],f['issued'])).fetchall();usable=[];last=0
    for r in hist:
-    if r['origin']>=last:usable.append(r);last=r['target']
+    if last<=r['origin']<=r['issued']<r['target']:usable.append(r);last=r['target']
    count=len(usable);err=sum(abs(r['predicted']-r['actual'])/r['reference'] for r in usable)/count if count else None;base=sum(abs(r['reference']-r['actual'])/r['reference'] for r in usable)/count if count else None
    predicted=f['predicted']/f['reference']-1
    # A fixed screening rule, not statistical proof or a trade recommendation.
@@ -509,6 +515,7 @@ def refresh_signals():
    riskrow=c.execute('SELECT details FROM forecast_risk WHERE forecast=?',(f['id'],)).fetchone();risk=json.loads(riskrow[0]) if riskrow else None
    if risk:
     kr=[(json.loads(k['details']),k['outcome']) for h in usable for k in c.execute('SELECT k.details,k.outcome FROM forecast_risk k JOIN risk_evaluations e ON e.forecast=k.forecast WHERE k.forecast=? AND k.outcome IS NOT NULL AND e.evaluated<=?',(h['id'],f['issued']))]
+    kr=[(p,y) for p,y in kr if p.get('calibrator')==risk.get('calibrator')]
     risk_beats_prior=len(kr)>=30 and sum(-math.log(max(1e-9,p['probabilities'].get(y,0))) for p,y in kr)<sum(-math.log(max(1e-9,p['prior'].get(y,0))) for p,y in kr)
     if not risk_beats_prior or risk['probabilities']['loss']>=.4 or risk['probabilities']['profit']<=.4:status='Monitor' if gate else status
    detail={'model':f['model'],'origin':f['origin'],'target':f['target'],'reference':f['reference'],'predicted':f['predicted'],'estimated_return':predicted,'nonoverlap_samples':count,'mae':err,'baseline_mae':base,'screening_passed':gate,'risk_probability':risk['probabilities']['loss'] if risk else None,'risk':risk,'note':'Screening only. Risk probabilities, when present, are experimental model estimates, not guaranteed or calibrated investment outcomes.'}
@@ -647,3 +654,4 @@ vintages.install(sys.modules[__name__])
 maintenance.install(sys.modules[__name__])
 intelligence_history.install(sys.modules[__name__])
 model_validation.install(sys.modules[__name__])
+release15.install(sys.modules[__name__])

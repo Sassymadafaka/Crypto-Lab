@@ -32,7 +32,7 @@ def restore(archive,data):
    if 'promotion_policies' in names:c.execute("UPDATE promotion_policies SET enabled=0,status='Disabled after restore'")
    if 'retrain_policies' in names:c.execute("UPDATE retrain_policies SET enabled=0,status='Disabled after restore'")
    if 'history_jobs' in names:c.execute("UPDATE history_jobs SET status='paused',cancel_requested=0 WHERE status IN ('queued','running')")
-   for k in ('monitor','auto_predict','intelligence_monitor'):c.execute('INSERT OR REPLACE INTO config VALUES(?,?)',(k,'false'))
+   for k in ('monitor','auto_predict','intelligence_monitor','telegram_enabled'):c.execute('INSERT OR REPLACE INTO config VALUES(?,?)',(k,'false'))
   prior=data.with_name(data.name+'.before-restore-'+str(int(time.time()))+'-'+uuid.uuid4().hex[:8])
   if data.exists():data.rename(prior)
   try:staging.rename(data)
