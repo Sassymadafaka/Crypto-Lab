@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v1.6
+- Add customizable real-data dashboard with market statistics, chart, watchlist, heatmap, forecasts, opportunity screening, evaluation, portfolio, news, calendar, alerts, health and activity.
+- Refresh local dashboard state periodically; add responsive cards and shared sidebar/tab/table styling.
+- Add dashboard rendering regression checks.
 - Rename the Overview workspace page to Dashboard; preserve both existing tabs and their functionality.
 
 ## v1.5
