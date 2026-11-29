@@ -1,4 +1,7 @@
-# Crypto Lab v1.5 — calibration, historical provenance and delivery
+# Crypto Lab v1.6 — dashboard and research platform
+
+## Dashboard
+The default Dashboard / Market Overview displays actual provider and local database records. Use Customize to hide or reorder widgets; preferences persist per browser. Refresh dashboard requests current provider snapshots and cached watchlist comparisons. Missing exact 24-hour marks remain unavailable. The AI Outlook tab remains available. Forecasts and paper portfolio are experimental; no real-money trading.
 Local-first research application. All 13 pages and 63 tabs have rendering paths and functional views. This is an experimental research release, not a validated trading system. No real-money trading. Windows/Linux desktop is the full deployment target; Android/Acode is an optional compatibility profile, not a constraint on the desktop feature set.
 
 ## Quick start — Windows PowerShell
