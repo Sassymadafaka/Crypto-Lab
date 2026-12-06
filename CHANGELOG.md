@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.12
+- Apply framework-independent Vercel React best-practice principles: deduplicate in-flight reads, parallelize startup, avoid unchanged navigation rebuilds, render visible dashboard widgets only and cache repeated lookups.
+- Refine sidebar icons, typography, tabs, forms, tables, keyboard focus and reduced-motion behavior without new frontend dependencies.
+
 ## v1.11
 - Isolate malformed data responses to individual panels and widgets.
 - Reject stale data requests, avoid repeated dashboard redraws and suppress redraw during active dragging.
