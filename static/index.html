@@ -64,4 +64,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 body:not(.compact-dashboard) #content>.card{content-visibility:auto;contain-intrinsic-size:auto 240px}
 @media(max-width:720px){main:not(:has(.dash-grid)){padding:14px}.toolbar label{max-width:100%}.toolbar select{max-width:100%}header{padding-inline:10px}.tabs{margin:12px 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-</style></head><body><header><button id="menu" aria-label="Toggle navigation">☰</button><span class="logo">↗</span><span class="brand">Crypto Lab</span><span class="muted">v1.12</span><span class="spacer"></span><span id="status" class="status">Connecting</span><button id="theme" aria-label="Toggle theme">◐</button></header><div class="layout"><aside id="nav"></aside><main><h1 id="title"></h1><div id="subtitle" class="muted"></div><div class="tabs" id="tabs"></div><div id="content" aria-live="polite"></div></main></div><script defer src="/static/advanced.js?v=1.12"></script><script defer src="/static/app.js?v=1.12"></script><div id="toastRegion" class="portal-toast-region" aria-live="polite"></div><div id="technicalTooltip" role="tooltip" hidden><div class="technical-tooltip-heading"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg>Technical details</div><div id="technicalTooltipDetail" class="technical-tooltip-detail"></div></div></body></html>
+
+/* Chart controls use intrinsic sizes and wrap within the widget, not the viewport. */
+.chart-market-toolbar,.chart-window-toolbar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 10px}
+.chart-market-toolbar>label{flex:1 1 120px;max-width:240px;min-width:0}
+.chart-market-toolbar select,.chart-window-toolbar select{width:100%;max-width:100%;min-width:0}
+.chart-market-toolbar button{flex:none}
+.chart-window-toolbar>label{flex:0 1 108px;min-width:72px}
+.chart-paging{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.chart-window-summary{flex:1 1 160px;align-self:center;text-align:right;line-height:1.4}
+.chart-readout{background:var(--bg);border-radius:6px;padding:6px 8px!important;line-height:1.4;overflow-wrap:anywhere}
+.chart-footnote{display:flex;justify-content:space-between;align-items:center;gap:5px 12px;flex-wrap:wrap;line-height:1.4}
+.price-chart-scroll{width:100%;min-width:0;overflow:hidden}
+.chart.price-chart{width:100%;min-width:0;max-width:100%;height:clamp(220px,32vw,440px)}
+.dash-body .chart-market-toolbar,.dash-body .chart-window-toolbar{gap:4px 6px;flex:none;align-items:flex-end}
+.dash-body .chart-market-toolbar>label{flex:1 1 82px;max-width:180px;gap:2px}
+.dash-body .chart-window-toolbar>label{flex:0 1 76px;gap:2px;min-width:60px}
+.dash-body .chart-market-toolbar label,.dash-body .chart-window-toolbar label{font-size:10px}
+.dash-body .chart-paging button,.dash-body .chart-market-toolbar button,.dash-body .chart-market-toolbar select,.dash-body .chart-window-toolbar select{height:25px;padding:2px 6px;font-size:10px;line-height:1.1}
+.dash-body .chart-window-summary{font-size:10px;flex-basis:145px}
+.dash-body .chart-readout{padding:4px 6px!important;font-size:10px;flex:none}
+.dash-body .price-chart-scroll{flex:1 1 0;min-height:55px;width:100%;overflow:hidden}
+.dash-body .chart.price-chart{width:100%;height:100%;min-width:0;max-height:none}
+.dash-body .chart-footnote{font-size:9px;flex:none}
+@container (max-width:500px){.dash-body .chart-window-summary{text-align:left;flex-basis:100%}.dash-body .chart-market-toolbar>label{max-width:none}.dash-body .chart-footnote{gap:2px}}
+@container (max-height:260px){.dash-body .chart-market-toolbar label,.dash-body .chart-window-toolbar label{gap:0}.dash-body .chart-footnote{font-size:8px}.dash-body .chart-readout{padding:2px 4px!important}}
+@media(max-width:720px){.chart-window-summary{text-align:left}.chart-market-toolbar>label{max-width:none}}
+</style></head><body><header><button id="menu" aria-label="Toggle navigation">☰</button><span class="logo">↗</span><span class="brand">Crypto Lab</span><span class="muted">v1.12.1</span><span class="spacer"></span><span id="status" class="status">Connecting</span><button id="theme" aria-label="Toggle theme">◐</button></header><div class="layout"><aside id="nav"></aside><main><h1 id="title"></h1><div id="subtitle" class="muted"></div><div class="tabs" id="tabs"></div><div id="content" aria-live="polite"></div></main></div><script defer src="/static/advanced.js?v=1.12.1"></script><script defer src="/static/app.js?v=1.12.1"></script><div id="toastRegion" class="portal-toast-region" aria-live="polite"></div><div id="technicalTooltip" role="tooltip" hidden><div class="technical-tooltip-heading"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg>Technical details</div><div id="technicalTooltipDetail" class="technical-tooltip-detail"></div></div></body></html>
