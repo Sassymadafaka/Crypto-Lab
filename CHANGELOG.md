@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.11
+- Isolate malformed data responses to individual panels and widgets.
+- Reject stale data requests, avoid repeated dashboard redraws and suppress redraw during active dragging.
+- Replace generic operation error alerts with themed notifications and technical details; handle unreadable API responses.
+
 ## v1.10
 - Expand the configured USD asset catalog from five to twenty cryptocurrencies. Existing watchlists remain unchanged; additional assets are opt-in. Provider-specific coverage varies.
 - Fill Market Intelligence with responsive metric tiles and compact USD formatting; retain exact amounts in expanded view.
