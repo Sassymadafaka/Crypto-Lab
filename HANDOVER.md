@@ -14,3 +14,5 @@ Windows desktop primary. All 13 pages and 63 tabs preserved. Read README, REQUIR
 - Actual optional foundation checkpoints and fine-tuning, provider schemas, native Windows/Android, Ollama and Telegram live delivery are not verified. DNS failed for Coinbase, Coin Metrics, Hugging Face and Telegram in development environment.
 - Run real-market model comparisons and collect prospective outcomes. No validated profitable model exists.
 - Automated source-verified vintage acquisition, dataset versioning, tick/order-book execution, cost-matched benchmarks for impact scenarios, additional remote channels and calibration quality studies are remaining improvements. Attested timestamps are not independently verified. No real-money trade execution.
+
+- v1.12.1: shared chart refinements and installed Vercel skill guidance. Verify actual chart sizing/hover at multiple widget dimensions in a browser; CI is a mandatory gate.

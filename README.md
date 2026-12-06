@@ -168,3 +168,6 @@ The old data directory is renamed and preserved. The database is validated, unat
 - Overdue outcome repair no longer lets throttled old targets block later ones; risk-only incomplete outcomes are eligible.
 - Git-ready documentation, ignore rules and CI definition.
 - No mandatory new dependencies. Existing predictive reliability remains unestablished.
+
+### Frontend refinement (v1.12.1)
+The dashboard and Markets price chart share responsive controls, full-width plotting, separate candle navigation and readable data-source labels. The installed Vercel React Best Practices skill is used for framework-independent optimization; the frontend remains vanilla JavaScript.

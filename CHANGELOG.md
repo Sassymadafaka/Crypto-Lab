@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.12.1
+- Refine market chart width, responsive control groups, readout and source labels on dashboard and Markets page.
+- Apply installed Vercel skill SVG coordinate precision and shared chart event handling recommendations.
+
 ## v1.12
 - Apply framework-independent Vercel React best-practice principles: deduplicate in-flight reads, parallelize startup, avoid unchanged navigation rebuilds, render visible dashboard widgets only and cache repeated lookups.
 - Refine sidebar icons, typography, tabs, forms, tables, keyboard focus and reduced-motion behavior without new frontend dependencies.

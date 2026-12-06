@@ -108,3 +108,9 @@ page='Dashboard';tab='Market Overview';dashboardEdit=true;dashLibraryOpen=false;
 const resilienceChecks=vm.runInContext(`{
 extraError='';extraData={unexpected:true};dashboardData.bad={value:{unexpected:true}};({extra:extra(d=>d.map(x=>x)),dash:dashRemote('bad',d=>d.map(x=>x)),good:dashRemote('bad',()=>'<p>OK</p>')});
 }`,context);assert(resilienceChecks.extra.includes('Unable to load this information'));assert(resilienceChecks.dash.includes('Unable to load this information'));assert(resilienceChecks.good.includes('OK'));console.log('Malformed response isolation passed');
+
+const chartLayoutChecks=vm.runInContext(`{
+chartType='line';chartRange=120;chartOffset=0;
+const chartMarkup=chart([{t:3600,step:3600,o:100,h:102,l:99,c:101},{t:7200,step:3600,o:101,h:103,l:100,c:102}]);
+({responsive:chartMarkup.includes('preserveAspectRatio="none"'),paging:chartMarkup.includes('class="chart-paging"'),summary:chartMarkup.includes('chart-window-summary'),readout:chartMarkup.includes('chart-readout'),footnote:chartMarkup.includes('chart-footnote'),hits:(chartMarkup.match(/class="candle-hit"/g)||[]).length===2});
+}`,context);assert(Object.values(chartLayoutChecks).every(Boolean),JSON.stringify(chartLayoutChecks));console.log('Responsive chart markup and controls passed');

@@ -10,3 +10,5 @@ Preserve all 13 pages and their 64 tabs, and the premium light/violet UI with da
 - Run Python and JS tests, report unverified integrations honestly, update README, CHANGELOG and HANDOVER. Prefer feature branches and reviewed pull requests when collaborating. Do not overwrite newer changes from other agents.
 
 - CI is a release gate: inspect GitHub Actions logs for the exact PR head SHA; do not merge failed, cancelled, pending or unverified required checks. Run the actual test entrypoints, not rewritten subsets, and fix failures before merging. Preserve full assertions and test both Ubuntu and Windows; do not disable tests to make CI green.
+
+- For frontend changes, read the installed `.agents/skills/vercel-react-best-practices/SKILL.md` and relevant rules; adapt framework-independent recommendations to the existing vanilla JS frontend. Use timestamped feature branches (`type/description-YYYYMMDD-HHmm`, Malaysia time).
